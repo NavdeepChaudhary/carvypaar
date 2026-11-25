@@ -8,7 +8,8 @@ ml/
 ├── carvypaar_ml/
 │   ├── schema.py       # the training schema + text normalisation (shared contract with the API)
 │   ├── synthetic.py    # synthetic Indian market generator (documented price model)
-│   ├── cardekho.py     # cleans the public Kaggle CarDekho dataset into the schema
+│   ├── names.py        # canonical make/model names (also applied by the API to typed input)
+│   ├── sources.py      # loaders for the public Indian datasets + market-drift adjustment
 │   └── modeling.py     # model, conformal calibration, evaluation, save
 ├── scripts/
 │   ├── generate_synthetic.py
@@ -16,7 +17,7 @@ ml/
 │   └── train.py        # train / retrain (writes models/price_model.joblib + metrics.json)
 ├── tests/test_ml.py
 ├── data/raw/           # downloaded Kaggle files (git-ignored)
-├── data/processed/     # synthetic.csv, cardekho.csv, marketplace.csv (git-ignored)
+├── data/processed/     # synthetic.csv, kaggle.csv, marketplace.csv (git-ignored)
 └── models/             # price_model.joblib, metrics.json
 ```
 
@@ -25,7 +26,8 @@ ml/
 ```powershell
 cd ml
 pip install -r requirements.txt     # or reuse backend/.venv, which already has these
-python scripts/train.py             # ~25 s; generates synthetic data on first run
+python scripts/download_data.py     # public datasets -> data/processed/kaggle.csv (no Kaggle login needed)
+python scripts/train.py             # ~15 s
 pytest                              # 6 pipeline tests
 ```
 
@@ -36,15 +38,18 @@ The API hot-reloads the model on its next request after training, so there's no 
 | Source | Command | Notes |
 |--------|---------|-------|
 | Synthetic (default) | `python scripts/generate_synthetic.py --rows 25000` | All 9 features. Prices from an explicit market model (depreciation by brand, mileage vs ~11k km/yr, condition, fuel, gearbox, city, ±8% noise). |
-| Kaggle CarDekho | `python scripts/download_data.py` | [nehalbirla/vehicle-dataset-from-cardekho](https://www.kaggle.com/datasets/nehalbirla/vehicle-dataset-from-cardekho), real Indian listings in INR. Needs Kaggle credentials, or download the zip manually into `data/raw/`. It has no body type, condition or city: body type is looked up from the model name, condition is inferred from ownership and age, and city becomes `unknown`. Years are shifted from the 2020 scrape date, keeping each car's age, and prices are inflated 5%/yr. |
+| Public Indian datasets | `python scripts/download_data.py` | ~30.7k listings from four Kaggle datasets collected in 2020, 2021, 2022 and 2024 (table in `carvypaar_ml/sources.py`): CarDekho ([nehalbirla](https://www.kaggle.com/datasets/nehalbirla/vehicle-dataset-from-cardekho), [manishkr1754](https://www.kaggle.com/datasets/manishkr1754/cardekho-used-car-data)) and [mrmars1010/cars-india-pre-owned](https://www.kaggle.com/datasets/mrmars1010/cars-india-pre-owned). Each row keeps its age in today's terms; prices move by the market drift measured across collection years (~7%/yr for the same car), but only up to the newest data (2024), never extrapolated. Body type comes from the model name; only the 2022 set has a city; condition is inferred from ownership and age. |
 | Marketplace | `cd backend; python -m app.cli export-training-data` | Live and sold CarVypaar listings. Sold auctions use the hammer price. |
 
-`python scripts/train.py` (`--source auto`) combines every source that exists.
-Use `--source synthetic` or `--source cardekho` to train on a single source.
+`python scripts/train.py` (`--source auto`) combines every real source that exists.
+Use `--source synthetic` or `--source kaggle` to train on a single source.
 
 ## Model
 
 * **Features:** make, model, year, mileage, fuel_type, transmission, body_type, condition, location.
+* **Car names:** make and model become compact keys with known multi-word models and aliases
+  ("Swift Dzire VDI" and "Dzire LXI" -> `dzire`; "Grand i10 Nios" vs "Grand Vitara" stay distinct).
+  The rules are saved in the model file and the API applies them to what users type.
 * **Estimator:** scikit-learn `HistGradientBoostingRegressor` with native categorical
   support. Unseen makes, models and cities are treated as missing, so they never crash a prediction.
   It is trained on **log(price)**, so errors scale with the car's value.

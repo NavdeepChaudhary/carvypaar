@@ -172,3 +172,19 @@ def test_export_training_data(client, register_user, db_session, tmp_path):
     assert export_training_data(db_session, out) == 1  # inactive listings are excluded
     row = next(csv.DictReader(out.open(encoding="utf-8")))
     assert row["make"] == "BMW" and float(row["price"]) == CAR["price"] and row["fuel_type"] == "petrol"
+
+
+def test_api_names_cars_exactly_like_training():
+    """The API's copy of the make/model naming rules must agree with ml/carvypaar_ml/names.py."""
+    sys.path.insert(0, str(ML_ROOT))
+    from carvypaar_ml import names
+
+    cases = [("Maruti Suzuki", "Swift Dzire VDI"), ("maruti", "Dzire LXI"), ("Hyundai", "Grand i10 Nios"),
+             ("Hyundai", "Grand"), ("Maruti", "Grand Vitara Alpha"), ("Mahindra", "XUV 700 AX7"),
+             ("Mahindra", "Scorpio N Z8"), ("Land Rover", "Range Rover Evoque"), ("BMW", "3 Series 320d"),
+             ("Hyundai", "NEW SANTRO"), ("Mercedes-Benz", "E-Class"), ("Tata", "  "), ("Kia", "Seltos")]
+    for make, model in cases:
+        expected_make = names.canonical_make(make)
+        expected = (expected_make, names.canonical_model(expected_make, model))
+        assert price_service.canonical_names(make, model, names.tables()) == expected, (make, model)
+    assert price_service.canonical_names("Maruti Suzuki", "Swift Dzire", names.tables()) == ("marutisuzuki", "dzire")

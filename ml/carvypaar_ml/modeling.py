@@ -28,6 +28,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder
 
+from . import names
 from .schema import CATEGORICAL, FEATURES, METRICS_PATH, MODEL_PATH, NUMERIC, TARGET
 
 INTERVAL = (0.10, 0.90)  # 80% prediction interval
@@ -162,6 +163,11 @@ def train(df: pd.DataFrame, *, sources: dict[str, int], seed: int = 42, test_siz
     metrics = evaluate(models, test_df, adjust_log)
     metrics["raw_interval_coverage"] = raw_coverage
     metrics["baseline_mae"] = _baseline_mae(train_df, test_df)
+    by_source: dict[str, float] = {}
+    if "source" in test_df:
+        pred, _, _ = predict_interval(models, test_df[FEATURES], adjust_log)
+        err = np.abs(pred - test_df[TARGET].to_numpy()) / test_df[TARGET].to_numpy()
+        by_source = {str(k): round(float(v), 4) for k, v in pd.Series(err, index=test_df.index).groupby(test_df["source"]).mean().items()}
     importance = global_importance(models["model"], test_df, seed)
 
     if refit:
@@ -185,9 +191,12 @@ def train(df: pd.DataFrame, *, sources: dict[str, int], seed: int = 42, test_siz
         "test_rows": int(len(test_df)),
         "sources": sources,
         "metrics": {k: round(v, 4) for k, v in metrics.items()},
+        "mape_by_source": by_source,  # kept out of "metrics": the API types that as name -> number
         "feature_importance": importance,
         "baseline": _baseline_row(df),
         "known_values": {"make": known["make"], "model": known["model"], "location": known["location"]},
+        # How make/model text becomes a category; the API applies the same rules to user input.
+        "names": names.tables(),
         "price_range": [int(df[TARGET].quantile(0.01)), int(df[TARGET].quantile(0.99))],
     }
     return {**models, "meta": meta}, meta

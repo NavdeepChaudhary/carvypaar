@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from carvypaar_ml import cardekho, modeling
+from carvypaar_ml import modeling, names, sources
 from carvypaar_ml.schema import COLUMNS, FEATURES, normalise_frame, normalise_text
 from carvypaar_ml.synthetic import generate, market_price
 
@@ -54,9 +54,30 @@ def test_synthetic_data_is_plausible(synthetic):
     assert market_price(mileage=50_000, condition="excellent", **base) > market_price(mileage=50_000, condition="fair", **base)
 
 
-def test_cardekho_cleaning_maps_schema():
+def test_canonical_names():
+    assert names.canonical_make("Maruti") == names.canonical_make("Maruti Suzuki") == "marutisuzuki"
+    assert names.canonical_make("Mercedes-Benz") == "mercedesbenz"
+    for text in ["Swift Dzire VDI", "Dzire LXI", "swift-dzire"]:
+        assert names.canonical_model("marutisuzuki", text) == "dzire"
+    # The old first-word rule merged these; now they're distinct.
+    assert names.canonical_model("hyundai", "Grand i10 Nios Sportz") == "grandi10nios"
+    assert names.canonical_model("hyundai", "Grand i10 Magna") == "grandi10"
+    assert names.canonical_model("marutisuzuki", "Grand Vitara Alpha") == "grandvitara"
+    assert names.canonical_model("mahindra", "XUV 700 AX7") == names.canonical_model("mahindra", "XUV700") == "xuv700"
+    assert names.canonical_model("mahindra", "Scorpio N Z8") == "scorpion"
+    assert names.canonical_model("mahindra", "Scorpio S11") == "scorpio"
+    assert names.canonical_model("hyundai", "NEW SANTRO") == "santro"
+    assert names.canonical_model("hyundai", "Grand") == "grandi10"  # short form some datasets use
+    assert names.canonical_model("bmw", "3 Series 320d") == "3series"
+    assert names.canonical_model("x", None) == "unknown"
+    # Canonical keys are stable when cleaned again (normalise_frame re-applies the rules).
+    for model in ["dzire", "grandi10nios", "xuv700", "wagonr", "3series"]:
+        assert names.canonical_model("anything", model) == model
+
+
+def test_sources_map_schema_and_keep_age():
     raw = pd.DataFrame({
-        "name": ["Maruti Swift Dzire VDI", "Land Rover Discovery Sport", "Hyundai Creta 1.6", "Tata Nano Std",
+        "name": ["Maruti Swift Dzire VDI", "Land Rover Discovery Sport TD4", "Hyundai Creta 1.6", "Tata Nano Std",
                  "Honda City", "Maruti Alto LX"],
         "year": [2014, 2017, 2018, 2012, 2018, 2007],
         "selling_price": [450000, 3500000, 1100000, 60000, 900000, 70000],
@@ -66,19 +87,39 @@ def test_cardekho_cleaning_maps_schema():
         "transmission": ["Manual", "Automatic", "Manual", "Manual", "Manual", "Manual"],
         "owner": ["First Owner", "Second Owner", "First Owner", "Third Owner", "First Owner", "Fourth & Above Owner"],
     })
-    out = cardekho.clean(raw, reference_year=2026)
-    assert len(out) == 5  # unknown fuel dropped
-    swift = out[out["model"] == "swift"].iloc[0]
-    assert swift["make"] == "maruti suzuki" and swift["body_type"] == "hatchback" and swift["location"] == "unknown"
-    assert swift["year"] == 2014 + 6  # age preserved in today's terms
-    assert swift["price"] == pytest.approx(450000 * 1.05 ** 6, rel=0.01)
-    assert out[out["model"] == "discovery"].iloc[0]["make"] == "land rover"
-    # Condition uses age at scrape time (2020): an 8-year-old third-owner car is "fair",
-    # a 13-year-old fourth-owner car is "poor".
+    out = sources.load_cardekho20(raw)
+    assert len(out) == 6 and set(out["data_year"]) == {2020}
+    dzire = out[out["model"] == "dzire"].iloc[0]
+    assert dzire["make"] == "marutisuzuki" and dzire["body_type"] == "sedan" and dzire["location"] == "unknown"
+    assert out[out["model"] == "discoverysport"].iloc[0]["make"] == "landrover"
+    assert out[out["make"] == "honda"].iloc[0]["fuel_type"] == "electric"  # "Electric-ish" contains electric
+    # Condition from ownership and age at collection: 8-year-old third owner "fair", 13-year-old fourth "poor".
     assert out[out["model"] == "nano"].iloc[0]["condition"] == "fair"
     assert out[out["model"] == "alto"].iloc[0]["condition"] == "poor"
-    with pytest.raises(ValueError):
-        cardekho.clean(pd.DataFrame({"foo": [1]}))
+
+    newer = out.assign(data_year=2024)
+    both = pd.concat([out, newer], ignore_index=True)
+    today = sources.to_current_terms(both, annual_drift=0.05, reference_year=2026)
+    old_row, new_row = today.iloc[0], today.iloc[len(out)]
+    assert old_row["year"] == 2014 + 6 and new_row["year"] == 2014 + 2  # same age in today's terms
+    # Prices move with the drift only up to the newest collection year (2024), not to 2026.
+    assert old_row["price"] == pytest.approx(450000 * 1.05 ** 4, rel=0.01)
+    assert new_row["price"] == pytest.approx(450000, rel=0.01)
+
+
+def test_drift_is_measured_from_the_data():
+    rng = np.random.default_rng(0)
+    rows = []
+    for data_year, level in ((2020, 1.0), (2024, 1.10 ** 4)):  # same cars, 10%/yr dearer in 2024
+        for _ in range(1500):
+            age = int(rng.integers(1, 10))
+            model = rng.choice(["swift", "creta", "city"])
+            base = {"swift": 6e5, "creta": 1.2e6, "city": 9e5}[model]
+            rows.append({"make": "x", "model": model, "fuel_type": "petrol", "transmission": "manual",
+                         "year": data_year - age, "mileage": age * 10_000, "data_year": data_year,
+                         "price": base * 0.88 ** age * level * rng.lognormal(0, 0.05)})
+    drift = sources.estimate_annual_drift(pd.DataFrame(rows))
+    assert 0.07 < drift < 0.13
 
 
 def test_training_beats_baseline_and_interval_is_calibrated(trained):
@@ -109,3 +150,4 @@ def test_bundle_roundtrip_and_prediction(trained, tmp_path):
     odd = row.assign(make="zzz", model="yyy", location="atlantis")
     assert np.isfinite(loaded["model"].predict(odd)).all()
     assert "known_values" not in metrics_path.read_text()
+    assert loaded["meta"]["names"]["scheme"] == names.NAME_SCHEME  # the API reads these rules

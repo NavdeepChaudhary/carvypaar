@@ -2,12 +2,12 @@
 
     python scripts/train.py                      # auto: REAL data (Kaggle + marketplace) if present, else synthetic
     python scripts/train.py --source synthetic   # synthetic only
-    python scripts/train.py --source cardekho    # Kaggle data only (run download_data.py first)
+    python scripts/train.py --source kaggle      # public datasets only (run download_data.py first)
     python scripts/train.py --if-missing         # no-op if a model already exists (used by docker-compose)
 
 Data sources (all in ml/data/processed/, all in the same schema):
     synthetic.csv    generated market data (scripts/generate_synthetic.py)
-    cardekho.csv     cleaned Kaggle data (scripts/download_data.py)
+    kaggle.csv       public Indian used-car datasets, in today's terms (scripts/download_data.py)
     marketplace.csv  real CarVypaar listings (backend: python -m app.cli export-training-data)
 
 Outputs ml/models/price_model.joblib and ml/models/metrics.json. The API hot-reloads
@@ -24,7 +24,7 @@ import pandas as pd
 import _bootstrap  # noqa: F401
 
 from carvypaar_ml.modeling import save, train
-from carvypaar_ml.schema import CARDEKHO_CSV, MARKETPLACE_CSV, METRICS_PATH, MODEL_PATH, SYNTHETIC_CSV, normalise_frame
+from carvypaar_ml.schema import KAGGLE_CSV, MARKETPLACE_CSV, METRICS_PATH, MODEL_PATH, SYNTHETIC_CSV, normalise_frame
 from carvypaar_ml.synthetic import generate
 
 
@@ -32,22 +32,26 @@ def load_sources(source: str, synthetic_rows: int, seed: int) -> tuple[pd.DataFr
     frames: dict[str, pd.DataFrame] = {}
     # "auto" never mixes made-up prices into real ones: synthetic data is only a fallback
     # for when no real data (Kaggle download or marketplace export) exists yet.
-    has_real = CARDEKHO_CSV.exists() or MARKETPLACE_CSV.exists()
+    has_real = KAGGLE_CSV.exists() or MARKETPLACE_CSV.exists()
     if source == "synthetic" or (source == "auto" and not has_real):
         if not SYNTHETIC_CSV.exists():
             print(f"Generating {synthetic_rows:,} synthetic rows...")
             SYNTHETIC_CSV.parent.mkdir(parents=True, exist_ok=True)
             normalise_frame(generate(synthetic_rows, seed)).to_csv(SYNTHETIC_CSV, index=False)
         frames["synthetic"] = pd.read_csv(SYNTHETIC_CSV)
-    if source in ("auto", "cardekho"):
-        if CARDEKHO_CSV.exists():
-            frames["cardekho"] = pd.read_csv(CARDEKHO_CSV)
-        elif source == "cardekho":
-            sys.exit(f"{CARDEKHO_CSV} not found. Run: python scripts/download_data.py")
+    if source in ("auto", "kaggle"):
+        if KAGGLE_CSV.exists():
+            kaggle = pd.read_csv(KAGGLE_CSV)
+            if "source" in kaggle:  # one entry per public dataset, so metrics can be split by source
+                frames.update({str(k): g for k, g in kaggle.groupby("source")})
+            else:
+                frames["kaggle"] = kaggle
+        elif source == "kaggle":
+            sys.exit(f"{KAGGLE_CSV} not found. Run: python scripts/download_data.py")
     if source == "auto" and MARKETPLACE_CSV.exists():
         frames["marketplace"] = pd.read_csv(MARKETPLACE_CSV)
 
-    cleaned = {name: normalise_frame(df) for name, df in frames.items()}
+    cleaned = {name: normalise_frame(df).assign(source=name) for name, df in frames.items()}
     cleaned = {k: v for k, v in cleaned.items() if len(v)}
     if not cleaned:
         sys.exit("No training data available.")
@@ -60,7 +64,7 @@ def fmt_inr(x: float) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", choices=["auto", "synthetic", "cardekho"], default="auto")
+    parser.add_argument("--source", choices=["auto", "synthetic", "kaggle"], default="auto")
     parser.add_argument("--synthetic-rows", type=int, default=25_000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-refit", action="store_true", help="Keep the train-split model (skip refit on all data)")
@@ -86,6 +90,8 @@ def main() -> int:
     print(f"  80% interval      {m['interval_coverage']:>14.1%} of hold-out prices fell inside "
           f"(median width {m['interval_width_pct']:.0%} of the estimate; "
           f"{m['raw_interval_coverage']:.1%} before conformal calibration)")
+    for src, mape in meta.get("mape_by_source", {}).items():
+        print(f"    MAPE {src:<12} {mape:.1%}")
     print("  Feature importance:", ", ".join(f"{k} {v:.0%}" for k, v in meta["feature_importance"].items()))
     if set(sources) == {"synthetic"}:
         print("\n  Note: synthetic-only metrics measure how well the pipeline recovers a known market model,"

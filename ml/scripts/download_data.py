@@ -1,14 +1,14 @@
-"""Download and clean the public Kaggle 'Vehicle dataset from CarDekho'.
+"""Download and clean the public Indian used-car datasets (see carvypaar_ml/sources.py).
 
     python scripts/download_data.py                 # download via kagglehub, then clean
-    python scripts/download_data.py --input "path/to/Car details v3.csv"   # clean a manual download
+    python scripts/download_data.py --skip-download # only clean what is already in ml/data/raw
 
-Downloading needs Kaggle credentials (https://www.kaggle.com/settings -> "Create New Token"),
-either ~/.kaggle/kaggle.json or the KAGGLE_USERNAME / KAGGLE_KEY environment variables.
-No credentials? Download the zip from the dataset page in a browser, unzip it into
-ml/data/raw/, and run this script again; it searches that folder.
+Public datasets usually download without a Kaggle account. If one asks for credentials,
+create a token (https://www.kaggle.com/settings -> "Create New Token") and save it as
+~/.kaggle/kaggle.json, or download the zip in a browser and unzip it into ml/data/raw/.
 
-Writes ml/data/processed/cardekho.csv in the training schema (see carvypaar_ml/cardekho.py).
+Writes ml/data/processed/kaggle.csv: every source restated in today's terms (same car
+age, prices moved by the market drift measured across the datasets' collection years).
 """
 from __future__ import annotations
 
@@ -21,60 +21,51 @@ import pandas as pd
 
 import _bootstrap  # noqa: F401
 
-from carvypaar_ml.cardekho import clean, find_raw_file
-from carvypaar_ml.schema import CARDEKHO_CSV, RAW_DIR
-
-DATASET = "nehalbirla/vehicle-dataset-from-cardekho"
+from carvypaar_ml.schema import KAGGLE_CSV, RAW_DIR
+from carvypaar_ml.sources import SOURCES, estimate_annual_drift, load_all, to_current_terms
 
 
-def download() -> Path | None:
+def download() -> None:
     try:
         import kagglehub  # optional dependency
     except ImportError:
         print("kagglehub isn't installed (pip install kagglehub).", file=sys.stderr)
-        return None
-    try:
-        path = Path(kagglehub.dataset_download(DATASET))
-    except Exception as exc:  # noqa: BLE001 - auth/network errors vary by version
-        print(f"Kaggle download failed: {exc}", file=sys.stderr)
-        return None
-    target = RAW_DIR / "cardekho"
-    target.mkdir(parents=True, exist_ok=True)
-    for csv in path.rglob("*.csv"):
-        shutil.copy2(csv, target / csv.name)
-    return target
+        return
+    for dataset in sorted({s.dataset for s in SOURCES}):
+        target = RAW_DIR / dataset.split("/")[1]
+        if target.exists() and any(target.glob("*.csv")):
+            continue
+        print(f"Downloading {dataset}...")
+        try:
+            path = kagglehub.dataset_download(dataset)
+        except Exception as exc:  # noqa: BLE001 - auth/network errors vary by version
+            print(f"  failed: {exc}", file=sys.stderr)
+            continue
+        target.mkdir(parents=True, exist_ok=True)
+        for csv in Path(path).rglob("*.csv"):
+            shutil.copy2(csv, target / csv.name)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--input", type=Path, help="A CarDekho CSV you downloaded manually")
-    parser.add_argument("--skip-download", action="store_true", help="Only look in ml/data/raw")
+    parser.add_argument("--skip-download", action="store_true", help="Only use files already in ml/data/raw")
     args = parser.parse_args()
 
-    source = args.input
-    if source is None:
-        source = find_raw_file(RAW_DIR)
-        if source is None and not args.skip_download:
-            print(f"Downloading {DATASET} from Kaggle...")
-            folder = download()
-            source = find_raw_file(folder) if folder else None
-    if source is None or not source.exists():
-        print(
-            "\nNo CarDekho CSV found. Either set up Kaggle credentials, or download it manually:\n"
-            f"  https://www.kaggle.com/datasets/{DATASET}\n"
-            f"  unzip into {RAW_DIR} and re-run.\n"
-            "Training still works without it: train.py falls back to synthetic data.",
-            file=sys.stderr,
-        )
+    if not args.skip_download:
+        download()
+    frames = load_all(RAW_DIR)
+    if not frames:
+        print(f"No datasets found in {RAW_DIR}. See the instructions at the top of this script.", file=sys.stderr)
         return 1
-
-    raw = pd.read_csv(source)
-    cleaned = clean(raw)
-    CARDEKHO_CSV.parent.mkdir(parents=True, exist_ok=True)
-    cleaned.to_csv(CARDEKHO_CSV, index=False)
-    print(f"Read {len(raw):,} rows from {source.name}; kept {len(cleaned):,} after cleaning -> {CARDEKHO_CSV}")
-    print("Body type unknown for", f"{(cleaned['body_type'] == 'unknown').mean():.0%}", "of rows")
-    print(cleaned.groupby("make").size().sort_values(ascending=False).head(10).to_string())
+    for key, df in frames.items():
+        print(f"  {key:<11} {len(df):>6,} rows (collected {int(df['data_year'].iat[0])})")
+    combined = pd.concat([df.assign(source=key) for key, df in frames.items()], ignore_index=True)
+    drift = estimate_annual_drift(combined)
+    print(f"Measured market drift: {drift:+.1%} per year for the same car")
+    out = to_current_terms(combined, drift)
+    KAGGLE_CSV.parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(KAGGLE_CSV, index=False)
+    print(f"Wrote {len(out):,} rows -> {KAGGLE_CSV}")
     return 0
 
 

@@ -69,6 +69,35 @@ def normalise_text(value: object) -> str:
     return text or UNKNOWN
 
 
+def _key(value: object) -> str:
+    """'Grand i10 Nios' -> 'grandi10nios'. Must match ml/carvypaar_ml/names.py:key."""
+    if value is None:
+        return UNKNOWN
+    return re.sub(r"[^a-z0-9]", "", str(value).lower()) or UNKNOWN
+
+
+def canonical_names(make: object, model: object, names: dict[str, Any]) -> tuple[str, str]:
+    """Turn typed make/model text into the model's category keys, using the rules saved in
+    the trained model (meta["names"]). Mirrors ml/carvypaar_ml/names.py:canonical_make/_model,
+    so "Swift Dzire VDI", "dzire" and "Dzire LXI" all become "dzire"."""
+    make_key = _key(make)
+    make_key = names["make_aliases"].get(make_key, make_key)
+    words = [w for w in re.split(r"[\s/]+", str(model or "").strip()) if w]
+    filler = set(names.get("leading_filler", []))
+    while len(words) > 1 and _key(words[0]) in filler:
+        words = words[1:]
+    if not words:
+        return make_key, UNKNOWN
+    multi = set(names["multi_word_models"])
+    picked = _key(words[0])
+    for n in (3, 2):
+        if len(words) >= n and _key("".join(words[:n])) in multi:
+            picked = _key("".join(words[:n]))
+            break
+    picked = names["model_aliases"].get(picked, picked)
+    return make_key, names["make_model_aliases"].get(f"{make_key}|{picked}", picked)
+
+
 @dataclass(frozen=True)
 class Estimate:
     estimate: float
@@ -143,14 +172,16 @@ class PricePredictor:
         return self._ensure_loaded()["meta"]
 
     # ------------------------------------------------------------ prediction
-    @staticmethod
-    def _row(features: dict[str, Any]) -> dict[str, Any]:
+    def _row(self, features: dict[str, Any]) -> dict[str, Any]:
         row = {}
         for col in FEATURE_ORDER:
             value = features[col]
             if hasattr(value, "value"):  # enums
                 value = value.value
             row[col] = normalise_text(value) if col in CATEGORICAL else int(value)
+        names = self.meta().get("names")
+        if names:  # newer models store how they named makes/models; older ones used plain text
+            row["make"], row["model"] = canonical_names(features["make"], features["model"], names)
         return row
 
     def predict_rows(self, rows: Sequence[dict[str, Any]]) -> list[Estimate]:

@@ -19,7 +19,7 @@ MODEL_PATH = MODELS_DIR / "price_model.joblib"
 METRICS_PATH = MODELS_DIR / "metrics.json"
 
 SYNTHETIC_CSV = PROCESSED_DIR / "synthetic.csv"
-CARDEKHO_CSV = PROCESSED_DIR / "cardekho.csv"
+KAGGLE_CSV = PROCESSED_DIR / "kaggle.csv"  # all public datasets, in today's terms (scripts/download_data.py)
 MARKETPLACE_CSV = PROCESSED_DIR / "marketplace.csv"  # exported from the live DB (backend CLI)
 
 CATEGORICAL = ["make", "model", "fuel_type", "transmission", "body_type", "condition", "location"]
@@ -52,9 +52,14 @@ def normalise_frame(df: pd.DataFrame) -> pd.DataFrame:
     missing = [c for c in COLUMNS if c not in df.columns]
     if missing:
         raise ValueError(f"Dataset is missing columns: {missing}")
+    from . import names  # local import: names has no dependency on this module
+
     out = df[COLUMNS].copy()
     for col in CATEGORICAL:
         out[col] = out[col].map(normalise_text)
+    # Make and model use compact canonical keys ("grand i10 nios" -> "grandi10nios"), see names.py.
+    out["make"] = out["make"].map(names.canonical_make)
+    out["model"] = [names.canonical_model(mk, md) for mk, md in zip(out["make"], out["model"])]
     out["year"] = pd.to_numeric(out["year"], errors="coerce")
     out["mileage"] = pd.to_numeric(out["mileage"], errors="coerce")
     out[TARGET] = pd.to_numeric(out[TARGET], errors="coerce")
