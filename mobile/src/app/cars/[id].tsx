@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FlatList, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { CarImage, RATING_LABELS } from "@/components/ListingCard";
@@ -18,6 +18,16 @@ export default function CarDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const listingId = Number(id);
   const { data, setData, error, loading, retry } = useAsync(() => listingsApi.get(listingId), [listingId]);
+
+  // Opening the screen counts as a view once per device; the API ignores repeats.
+  const loaded = data?.id === listingId;
+  useEffect(() => {
+    if (!loaded) return;
+    listingsApi
+      .recordView(listingId)
+      .then(({ views_count }) => setData((c) => (c && c.id === listingId ? { ...c, views_count } : c)))
+      .catch(() => undefined); // a missed view count must never break the screen
+  }, [loaded, listingId, setData]);
 
   if (loading) return <Loading />;
   if (error || !data) return <ErrorView message={error ?? "Car not found"} onRetry={retry} />;

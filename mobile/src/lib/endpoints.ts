@@ -32,6 +32,10 @@ export const listingsApi = {
     apiFetch<Page<ListingCard>>(`/api/listings${toQueryString(params)}`, { signal }),
   makes: () => apiFetch<MakeModels[]>("/api/listings/makes", { auth: false }),
   get: (id: number) => apiFetch<ListingDetail>(`/api/listings/${id}`),
+  /** Count a view (once per device: the API keys it on its httpOnly `cv_device` cookie, which
+   *  React Native's native cookie store keeps between launches). */
+  recordView: (id: number) =>
+    apiFetch<{ views_count: number; counted: boolean }>(`/api/listings/${id}/view`, { method: "POST" }),
   favorite: (id: number) => apiFetch<void>(`/api/listings/${id}/favorite`, { method: "POST" }),
   unfavorite: (id: number) => apiFetch<void>(`/api/listings/${id}/favorite`, { method: "DELETE" }),
   mine: () => apiFetch<ListingCard[]>("/api/users/me/listings"),
