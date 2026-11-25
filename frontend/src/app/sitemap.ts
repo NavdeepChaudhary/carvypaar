@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/price-check", 0.7),
     ...BODY_OPTIONS.map((o) => page(`/cars?body_type=${o.value}`, 0.6, "daily")),
     page("/about", 0.4, "monthly"),
+    page("/dealers", 0.6, "monthly"),
     page("/contact", 0.4, "monthly"),
     page("/auction-rules", 0.4, "monthly"),
     page("/terms", 0.2, "monthly"),
