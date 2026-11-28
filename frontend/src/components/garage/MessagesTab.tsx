@@ -112,7 +112,11 @@ export function MessagesTab({ meId }: { meId: number }) {
     );
   }, [active, meId]);
 
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [active?.messages.length]);
+  // Block body on purpose: newer browsers make scrollIntoView() return a Promise, and an effect
+  // that returns anything but a cleanup function crashes React when it re-runs or unmounts.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [active?.messages.length]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
