@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Select } from "@/components/ui/Select";
 import { formatNumber, formatPrice } from "@/lib/format";
 import type { Wallet } from "@/lib/types";
-import { pointSteps, pointsToRupees, walletApi } from "@/lib/wallet";
+import { maxPointsForPrice, pointSteps, pointsToRupees, walletApi } from "@/lib/wallet";
 
 /**
  * Lets a buyer apply loyalty points to a purchase, in whole steps (1,000 points = ₹100),
@@ -35,9 +35,9 @@ export function PointsPicker({
 
   if (!wallet) return null;
   const available = wallet.balance + extraAvailable;
-  // Points can't cover the whole price.
-  const maxByPrice = price > 0 ? Math.floor(((price - 1) * wallet.step_points) / wallet.step_rupees) : 0;
-  const steps = pointSteps(Math.min(available, maxByPrice), wallet.step_points);
+  const maxForCar = maxPointsForPrice(price, wallet);
+  const capped = maxForCar < available;
+  const steps = pointSteps(Math.min(available, maxForCar), wallet.step_points);
   if (available < wallet.step_points) {
     return (
       <p className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-xs text-muted">
@@ -63,6 +63,12 @@ export function PointsPicker({
           label: p === 0 ? "Don't use points" : `${formatNumber(p)} points = ${formatPrice(pointsToRupees(p, wallet))} off`,
         }))}
       />
+      {capped && price > 0 && (
+        <p className="text-xs text-muted">
+          On this car you can use up to {formatNumber(maxForCar)} points ({formatPrice(pointsToRupees(maxForCar, wallet))}).
+          The rest stays in your wallet for your next purchase.
+        </p>
+      )}
       {value > 0 && price > 0 ? (
         <p className="text-xs leading-relaxed text-muted">
           You pay the seller <strong className="text-fg">{formatPrice(price - discount)}</strong>. CarVypaar pays the other{" "}

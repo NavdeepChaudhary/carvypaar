@@ -58,6 +58,13 @@ export function WalletTab() {
             <li>Use them when you make an offer, or after you win an auction (within 7 days).</li>
             <li>Points on an offer are held until the seller decides, and come back if it doesn&apos;t go through.</li>
             <li>The seller still gets the full price: CarVypaar pays the points part.</li>
+            {wallet.max_commission_share > 0 && (
+              <li>
+                On any one car, points can cover up to {Math.round(wallet.commission_pct * wallet.max_commission_share * 10) / 10}% of
+                its price (for example {formatPrice((500_000 * wallet.commission_pct * wallet.max_commission_share) / 100)} on a{" "}
+                {formatPrice(500_000)} car). Unused points stay for your next purchase.
+              </li>
+            )}
             <li>Points are only for buying a car on CarVypaar. They can&apos;t be withdrawn or exchanged for cash.</li>
           </ul>
           <Link href="/cars" className="inline-block pt-1 font-semibold text-ink hover:underline">

@@ -12,7 +12,7 @@ import { toQueryString } from "./listings";
 import { safeNext } from "./navigation";
 import type { AuctionState, Bid } from "./types";
 import { EMAIL_RE, phoneError } from "./validation";
-import { pointSteps, pointsToRupees } from "./wallet";
+import { maxPointsForPrice, pointSteps, pointsToRupees } from "./wallet";
 
 describe("safeNext (open-redirect protection)", () => {
   it("allows same-origin paths", () => {
@@ -136,6 +136,14 @@ describe("loyalty points helpers", () => {
     expect(pointsToRupees(10_000, rate)).toBe(1000);
     expect(pointsToRupees(1_000, rate)).toBe(100);
     expect(pointsToRupees(0, rate)).toBe(0);
+  });
+  it("caps points per car at half of CarVypaar's 2% commission", () => {
+    const w = { ...rate, commission_pct: 2, max_commission_share: 0.5 };
+    expect(maxPointsForPrice(500_000, w)).toBe(50_000); // Rs 5,000 on a 5 L car: the full bonus
+    expect(maxPointsForPrice(330_000, w)).toBe(33_000); // Rs 3,300 on the 3.3 L Alto
+    expect(maxPointsForPrice(1_000_000, w)).toBe(100_000);
+    expect(maxPointsForPrice(0, w)).toBe(0);
+    expect(maxPointsForPrice(5_000, { ...w, max_commission_share: 0 })).toBe(49_000); // no cap: Rs 4,900, just under the price
   });
   it("offers whole steps up to the limit", () => {
     expect(pointSteps(3_500, 1000)).toEqual([0, 1000, 2000, 3000]);

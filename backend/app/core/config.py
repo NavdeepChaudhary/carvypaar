@@ -65,10 +65,13 @@ class Settings(BaseSettings):
     COMMISSION_PCT: float = 2.0
     # Loyalty points: every member gets LOYALTY_WELCOME_POINTS once; LOYALTY_STEP_POINTS points
     # are worth LOYALTY_STEP_RUPEES off a car (1,000 points = Rs 100). Spendable only on a purchase.
-    LOYALTY_WELCOME_POINTS: int = 10_000
+    LOYALTY_WELCOME_POINTS: int = 50_000  # = Rs 5,000
     LOYALTY_STEP_POINTS: int = 1_000
     LOYALTY_STEP_RUPEES: int = 100
     LOYALTY_AUCTION_CLAIM_DAYS: int = 7
+    # On any one car, points can cover at most this share of CarVypaar's commission on it
+    # (0.5 = half of the 2% fee), so a sale never costs CarVypaar money. 0 or less = no cap.
+    LOYALTY_MAX_COMMISSION_SHARE: float = 0.5
 
     # --- Brute-force protection (per email + IP; see app/core/lockout.py) ---
     LOGIN_LOCKOUT_ATTEMPTS: int = 5

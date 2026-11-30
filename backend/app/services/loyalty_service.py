@@ -5,7 +5,8 @@ Rules (see settings.LOYALTY_*):
   * points are worth LOYALTY_STEP_RUPEES per LOYALTY_STEP_POINTS (1,000 points = Rs 100) and are used
     in whole steps, only toward buying a car: held on an offer (spent if the seller accepts, returned
     otherwise) or applied after winning an auction;
-  * the seller always receives the full price; CarVypaar pays the points discount;
+  * the seller always receives the full price; CarVypaar pays the points discount, capped at
+    LOYALTY_MAX_COMMISSION_SHARE of its commission on that car;
   * there is no way to withdraw points as cash.
 
 Every ledger write has a unique key, so a grant, hold, refund or redemption can't happen twice.
@@ -36,6 +37,17 @@ def points_to_rupees(points: int) -> Decimal:
 
 def _fmt_rupees(amount: Decimal) -> str:
     return f"₹{float(amount):,.0f}"
+
+
+def max_points_for_price(price: Decimal) -> int | None:
+    """Most points usable on a car at `price`: whole steps worth at most LOYALTY_MAX_COMMISSION_SHARE
+    of CarVypaar's commission on it. None = no cap configured."""
+    share = Decimal(str(settings.LOYALTY_MAX_COMMISSION_SHARE))
+    if share <= 0:
+        return None
+    max_rupees = Decimal(price) * Decimal(str(settings.COMMISSION_PCT)) / 100 * share
+    steps = int(max_rupees // settings.LOYALTY_STEP_RUPEES)
+    return steps * settings.LOYALTY_STEP_POINTS
 
 
 def balance(db: Session, user_id: int) -> int:
@@ -84,6 +96,13 @@ def validate_points(db: Session, user: User, points: int, price: Decimal, *, ext
         raise LoyaltyError(f"You only have {available:,} points", 400)
     if points_to_rupees(points) >= price:
         raise LoyaltyError("Points can't cover the whole price of a car", 400)
+    cap = max_points_for_price(price)
+    if cap is not None and points > cap:
+        raise LoyaltyError(
+            f"On this car you can use up to {cap:,} points ({_fmt_rupees(points_to_rupees(cap))}). "
+            "Keep the rest for your next purchase.",
+            400,
+        )
     return points
 
 
@@ -144,5 +163,7 @@ def wallet(db: Session, user: User) -> dict:
         "rupee_value": points_to_rupees(pts),
         "step_points": settings.LOYALTY_STEP_POINTS,
         "step_rupees": settings.LOYALTY_STEP_RUPEES,
+        "commission_pct": settings.COMMISSION_PCT,
+        "max_commission_share": max(0.0, settings.LOYALTY_MAX_COMMISSION_SHARE),
         "entries": entries,
     }

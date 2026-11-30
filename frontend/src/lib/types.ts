@@ -411,5 +411,8 @@ export interface Wallet {
   /** Points are used in whole steps of `step_points`, each worth `step_rupees` off a car. */
   step_points: number;
   step_rupees: number;
+  /** Points may cover at most `max_commission_share` of CarVypaar's `commission_pct` fee on a car (0 = no cap). */
+  commission_pct: number;
+  max_commission_share: number;
   entries: LoyaltyEntry[];
 }
