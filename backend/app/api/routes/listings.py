@@ -172,7 +172,7 @@ def make_offer(
     db: Session = Depends(get_db),
 ) -> OfferRead:
     listing = svc.get_visible_listing(db, listing_id, user)
-    offer = interactions.make_offer(db, user, listing, payload.amount, payload.message)
+    offer = interactions.make_offer(db, user, listing, payload.amount, payload.message, payload.points)
     return interactions.to_offer_read(offer)
 
 

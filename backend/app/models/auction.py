@@ -49,6 +49,8 @@ class Auction(TimestampMixin, Base):
     leading_bidder_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     winner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     final_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    # Loyalty points the winner applied to this car (CarVypaar pays the seller that discount).
+    winner_points_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reserve_met: Mapped[bool | None] = mapped_column()
 
     listing: Mapped[Listing] = relationship(back_populates="auction")

@@ -63,6 +63,12 @@ class Settings(BaseSettings):
 
     # --- Marketplace commission shown on the admin dashboard (percent of each sale) ---
     COMMISSION_PCT: float = 2.0
+    # Loyalty points: every member gets LOYALTY_WELCOME_POINTS once; LOYALTY_STEP_POINTS points
+    # are worth LOYALTY_STEP_RUPEES off a car (1,000 points = Rs 100). Spendable only on a purchase.
+    LOYALTY_WELCOME_POINTS: int = 10_000
+    LOYALTY_STEP_POINTS: int = 1_000
+    LOYALTY_STEP_RUPEES: int = 100
+    LOYALTY_AUCTION_CLAIM_DAYS: int = 7
 
     # --- Brute-force protection (per email + IP; see app/core/lockout.py) ---
     LOGIN_LOCKOUT_ATTEMPTS: int = 5

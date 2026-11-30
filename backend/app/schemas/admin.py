@@ -1,6 +1,8 @@
 """Admin dashboard schemas."""
 from __future__ import annotations
 
+from decimal import Decimal
+
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -86,6 +88,9 @@ class AdminSaleRow(BaseModel):
     sold_price: Money
     commission: Money
     seller_amount: Money
+    # Loyalty points the buyer used, and the rupees CarVypaar pays the seller for them.
+    points_used: int = 0
+    points_discount: Money = Decimal(0)
     seller_name: str
     buyer_id: int | None  # None: marked sold by the seller without a recorded buyer
     buyer_name: str | None
@@ -98,6 +103,8 @@ class AdminSales(BaseModel):
     cars_sold: int
     gross: Money
     commission: Money
+    points_discount: Money = Decimal(0)  # total CarVypaar pays sellers for buyers' points
+    net_commission: Money = Decimal(0)  # commission minus points discounts
     items: list[AdminSaleRow]
 
 

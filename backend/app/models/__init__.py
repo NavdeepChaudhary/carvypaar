@@ -15,6 +15,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.interaction import Message, Offer
+from app.models.loyalty import LoyaltyEntry
 from app.models.notification import Notification
 from app.models.user import RefreshToken, User
 
@@ -31,6 +32,7 @@ __all__ = [
     "ListingStatus",
     "ListingView",
     "ListingType",
+    "LoyaltyEntry",
     "Message",
     "Notification",
     "NotificationType",

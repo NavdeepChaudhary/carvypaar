@@ -20,7 +20,7 @@ from app.db.session import get_db
 from app.models import User
 from app.schemas.auth import ClerkAuthRequest, RefreshRequest, TokenResponse
 from app.schemas.user import UserRead
-from app.services import auth_service, clerk_auth
+from app.services import auth_service, clerk_auth, loyalty_service
 from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -79,6 +79,7 @@ def clerk_sign_in(
         user = clerk_auth.sign_in_with_clerk(db, payload.token)
     except AuthError as exc:
         raise _http_error(exc) from None
+    loyalty_service.ensure_welcome(db, user)  # first sign-in: 10,000 welcome points (once per member)
     return _token_response(db, user, request, response)
 
 

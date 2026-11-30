@@ -1,6 +1,7 @@
 """Offers ("Make offer") and contact messages ("Contact seller")."""
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy import or_, select
@@ -19,6 +20,7 @@ from app.models import (
 )
 from app.schemas.interaction import MessageRead, OfferRead
 from app.schemas.user import PublicUser
+from app.services import loyalty_service as loyalty
 from app.services.listing_service import ListingError
 from app.services.notification_service import notify
 
@@ -40,6 +42,8 @@ def to_offer_read(offer: Offer) -> OfferRead:
         amount=offer.amount,
         message=offer.message,
         status=offer.status,
+        points_used=offer.points_used,
+        points_discount=loyalty.points_to_rupees(offer.points_used),
         created_at=offer.created_at,
         updated_at=offer.updated_at,
     )
@@ -51,7 +55,7 @@ def _offer_query():  # type: ignore[no-untyped-def]
     )
 
 
-def make_offer(db: Session, buyer: User, listing: Listing, amount, message: str | None) -> Offer:  # type: ignore[no-untyped-def]
+def make_offer(db: Session, buyer: User, listing: Listing, amount, message: str | None, points: int = 0) -> Offer:  # type: ignore[no-untyped-def]
     if listing.seller_id == buyer.id:
         raise ListingError("You can't make an offer on your own listing", 403)
     if listing.status != ListingStatus.ACTIVE:
@@ -65,18 +69,29 @@ def make_offer(db: Session, buyer: User, listing: Listing, amount, message: str 
             Offer.listing_id == listing.id, Offer.buyer_id == buyer.id, Offer.status == OfferStatus.PENDING
         )
     )
+    # Points held by the offer being replaced come back first, so they can be reused here.
+    points = loyalty.validate_points(db, buyer, points, Decimal(str(amount)),
+                                     extra_available=existing.points_used if existing else 0)
     if existing:
         existing.status = OfferStatus.WITHDRAWN
+        loyalty.release_offer(db, existing, "replaced by a new offer")
 
-    offer = Offer(listing_id=listing.id, buyer_id=buyer.id, amount=amount, message=message)
+    offer = Offer(listing_id=listing.id, buyer_id=buyer.id, amount=amount, message=message, points_used=points)
     db.add(offer)
     db.flush()
+    db.refresh(offer, ["listing"])
+    loyalty.hold_for_offer(db, offer)
+    points_note = (
+        f"The buyer is using {_fmt_money(loyalty.points_to_rupees(points))} of CarVypaar points. "
+        "If you accept, you still receive the full offer: CarVypaar pays that part."
+        if points else ""
+    )
     notify(
         db,
         listing.seller_id,
         NotificationType.OFFER_RECEIVED,
         title=f"New offer: {_fmt_money(amount)} for your {listing.year} {listing.make} {listing.model}",
-        body=message or "",
+        body=" ".join(x for x in (message or "", points_note) if x),
         link="/garage?tab=offers",
         data={"offer_id": offer.id, "listing_id": listing.id},
     )
@@ -112,6 +127,8 @@ def update_offer_status(db: Session, user: User, offer_id: int, status: str) -> 
 
     offer.status = target
     listing = offer.listing
+    if target != OfferStatus.ACCEPTED:
+        loyalty.release_offer(db, offer, target.value)
     if target == OfferStatus.WITHDRAWN:
         notify(db, listing.seller_id, NotificationType.OFFER_UPDATED,
                title=f"An offer on your {listing.make} {listing.model} was withdrawn",
