@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { offersApi } from "@/lib/listings";
 import type { Offer, OfferStatus } from "@/lib/types";
+import { announceWalletChange } from "@/lib/wallet";
 
 const STATUS: Record<OfferStatus, string> = {
   pending: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
@@ -36,6 +37,7 @@ export function OffersTab() {
     setBusyId(offer.id);
     try {
       const updated = await offersApi.setStatus(offer.id, status);
+      if (offer.points_used > 0) announceWalletChange(); // held points came back (or were spent)
       setOffers((list) => list?.map((o) => (o.id === offer.id ? updated : o)) ?? null);
       toast.success(`Offer ${status === "rejected" ? "declined" : status}`);
     } catch (err) {

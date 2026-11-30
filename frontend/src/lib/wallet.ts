@@ -34,3 +34,10 @@ export function maxPointsForPrice(
   }
   return Math.floor(maxRupees / wallet.step_rupees) * step;
 }
+
+/** Fired on window after points are held, returned or used, so the navbar balance refreshes. */
+export const WALLET_CHANGED_EVENT = "cv:wallet-changed";
+
+export function announceWalletChange(): void {
+  window.dispatchEvent(new Event(WALLET_CHANGED_EVENT));
+}

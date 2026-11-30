@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
+import { WalletButton } from "./WalletButton";
 import { Skeleton } from "./ui/Skeleton";
 
 /** Primary navigation. */
@@ -155,6 +156,7 @@ export function Navbar() {
           {/* One shared container so the bell (and its WebSocket) mounts exactly once. */}
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
+            <WalletButton />
             <NotificationBell />
             <div className="hidden xl:block">{authArea}</div>
             <div className="hidden sm:block">{sellButton}</div>
@@ -194,6 +196,9 @@ export function Navbar() {
                     {link.label}
                   </Link>
                 ))}
+                <div className="sm:hidden">
+                  <WalletButton variant="menu" />
+                </div>
                 <div className="neon-line my-3" />
                 <div className="flex flex-wrap items-center gap-3">
                   {authArea}

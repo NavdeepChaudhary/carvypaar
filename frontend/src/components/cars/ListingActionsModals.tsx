@@ -10,6 +10,7 @@ import { PointsPicker } from "@/components/wallet/PointsPicker";
 import { ApiError } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
+import { announceWalletChange } from "@/lib/wallet";
 import type { ListingDetail } from "@/lib/types";
 
 interface Props {
@@ -46,6 +47,7 @@ export function MakeOfferModal({ car, open, onClose }: Props) {
     setSending(true);
     try {
       await listingsApi.makeOffer(car.id, value, message.trim() || undefined, points);
+      announceWalletChange();
       toast.success(
         points
           ? "Offer sent! Your points are on hold until the seller decides."

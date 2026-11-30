@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api";
 import { auctionsApi } from "@/lib/auctions";
 import { formatNumber, formatPrice } from "@/lib/format";
 import type { AuctionState, Wallet } from "@/lib/types";
-import { pointsToRupees, walletApi } from "@/lib/wallet";
+import { announceWalletChange, pointsToRupees, walletApi } from "@/lib/wallet";
 
 /** Shown to the winner of an ended auction: apply loyalty points to the car, once. */
 export function WinnerPoints({ auction }: { auction: AuctionState }) {
@@ -44,6 +44,7 @@ export function WinnerPoints({ auction }: { auction: AuctionState }) {
     try {
       const state = await auctionsApi.usePoints(auction.id, points);
       setUsed(state.winner_points_used);
+      announceWalletChange();
       toast.success("Points applied! The seller has been told CarVypaar covers that part.");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Couldn't apply your points");
