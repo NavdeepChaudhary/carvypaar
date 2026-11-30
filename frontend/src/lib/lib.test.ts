@@ -12,6 +12,7 @@ import { toQueryString } from "./listings";
 import { safeNext } from "./navigation";
 import type { AuctionState, Bid } from "./types";
 import { EMAIL_RE, phoneError } from "./validation";
+import { pointSteps, pointsToRupees } from "./wallet";
 
 describe("safeNext (open-redirect protection)", () => {
   it("allows same-origin paths", () => {
@@ -92,7 +93,7 @@ describe("auction helpers", () => {
   const state = (over: Partial<AuctionState>): AuctionState => ({
     id: 1, listing_id: 1, status: "live", starting_price: 100, bid_increment: 10, current_price: null, min_next_bid: 100,
     bid_count: 0, start_time: "2026-11-21T00:00:00Z", end_time: "2026-11-21T01:00:00Z",
-    original_end_time: "2026-11-21T01:00:00Z", extended: false, has_reserve: false, reserve_met: null,
+    original_end_time: "2026-11-21T01:00:00Z", extended: false, has_reserve: false, reserve_met: null, winner_points_used: 0,
     leading_bidder_id: null, winner_id: null, final_price: null, server_time: "2026-11-21T00:30:00Z", ...over,
   });
 
@@ -126,5 +127,19 @@ describe("auction helpers", () => {
     expect(buildAuction({ ...DEFAULT_AUCTION_SETTINGS, reserve: "900000" }, 1_000_000).errors.reserve).toMatch(/at least/);
     expect(buildAuction({ ...DEFAULT_AUCTION_SETTINGS, startMode: "scheduled", startAt: "2000-01-01T10:00" }, 1_000_000)
       .errors.startAt).toMatch(/future/);
+  });
+});
+
+describe("loyalty points helpers", () => {
+  const rate = { step_points: 1000, step_rupees: 100 };
+  it("converts points to rupees at 1,000 points = ₹100", () => {
+    expect(pointsToRupees(10_000, rate)).toBe(1000);
+    expect(pointsToRupees(1_000, rate)).toBe(100);
+    expect(pointsToRupees(0, rate)).toBe(0);
+  });
+  it("offers whole steps up to the limit", () => {
+    expect(pointSteps(3_500, 1000)).toEqual([0, 1000, 2000, 3000]);
+    expect(pointSteps(999, 1000)).toEqual([0]);
+    expect(pointSteps(10_000, 1000)).toHaveLength(11);
   });
 });

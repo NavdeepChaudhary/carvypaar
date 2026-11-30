@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input, TextArea } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { PointsPicker } from "@/components/wallet/PointsPicker";
 import { ApiError } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
@@ -21,12 +22,14 @@ export function MakeOfferModal({ car, open, onClose }: Props) {
   const suggested = Math.round((car.price * 0.95) / 5000) * 5000;
   const [amount, setAmount] = useState(String(suggested));
   const [message, setMessage] = useState("");
+  const [points, setPoints] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (open) {
       setAmount(String(suggested));
+      setPoints(0);
       setError(null);
     }
   }, [open, suggested]);
@@ -42,8 +45,12 @@ export function MakeOfferModal({ car, open, onClose }: Props) {
     }
     setSending(true);
     try {
-      await listingsApi.makeOffer(car.id, value, message.trim() || undefined);
-      toast.success("Offer sent! The seller has been notified.");
+      await listingsApi.makeOffer(car.id, value, message.trim() || undefined, points);
+      toast.success(
+        points
+          ? "Offer sent! Your points are on hold until the seller decides."
+          : "Offer sent! The seller has been notified.",
+      );
       setMessage("");
       onClose();
     } catch (err) {
@@ -70,6 +77,7 @@ export function MakeOfferModal({ car, open, onClose }: Props) {
           error={error}
           hint={value > 0 ? `${formatPrice(value)} · ${pct}% of asking` : undefined}
         />
+        {open && <PointsPicker price={Number.isFinite(value) ? value : 0} value={points} onChange={setPoints} />}
         <TextArea
           label="Message (optional)"
           value={message}
@@ -80,6 +88,7 @@ export function MakeOfferModal({ car, open, onClose }: Props) {
         />
         <p className="text-xs text-muted">
           A new offer replaces any pending offer you&apos;ve made on this car. Offers aren&apos;t binding until you and the seller agree.
+          Points you use are held while the seller decides, and come back if the offer doesn&apos;t go through.
         </p>
         <Button type="submit" size="lg" className="w-full" loading={sending}>
           Send offer

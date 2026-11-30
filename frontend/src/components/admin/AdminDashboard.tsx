@@ -186,7 +186,11 @@ export function AdminDashboard() {
           <StatCard label="Rejected" value={formatNumber(by.rejected ?? 0)} tone="red" onClick={() => pick("rejected")} active={status === "rejected"} />
           <StatCard label="All uploaded" value={formatNumber(allUploaded)} tone="blue" onClick={() => pick("all")} active={status === "all"} />
           <StatCard label="Cars sold" value={formatNumber(sales.cars_sold)} tone="violet" />
-          <StatCard label={`Total commission (${sales.commission_pct}%)`} value={formatPrice(sales.commission)} tone="teal" />
+          <StatCard
+            label={sales.points_discount > 0 ? `Commission after points (${sales.commission_pct}%)` : `Total commission (${sales.commission_pct}%)`}
+            value={formatPrice(sales.points_discount > 0 ? sales.net_commission : sales.commission)}
+            tone="teal"
+          />
           <StatCard label="Registered users" value={formatNumber(stats.users_total)} tone="orange" />
         </div>
       )}
@@ -274,12 +278,19 @@ export function AdminDashboard() {
         ) : sales.items.length === 0 ? (
           <p className="glass rounded-2xl p-8 text-center text-sm text-muted">No cars sold yet.</p>
         ) : (
-          <Table head={["Car", "Sold price", `Admin commission (${sales.commission_pct}%)`, "Seller amount", "Seller", "Buyer", "Sold"]}>
+          <Table head={["Car", "Sold price", `Admin commission (${sales.commission_pct}%)`, "Points discount (CarVypaar pays)", "Seller amount", "Seller", "Buyer", "Sold"]}>
             {sales.items.map((s) => (
               <tr key={s.listing_id}>
                 <td className="px-4 py-3 font-semibold">{s.title}</td>
                 <td className="whitespace-nowrap px-4 py-3 font-semibold text-ink">{formatPrice(s.sold_price)}</td>
                 <td className="whitespace-nowrap px-4 py-3 font-semibold text-teal-600 dark:text-teal-400">{formatPrice(s.commission)}</td>
+                <td className="whitespace-nowrap px-4 py-3">
+                  {s.points_used > 0 ? (
+                    <><span className="font-semibold">{formatPrice(s.points_discount)}</span><span className="block text-xs text-muted">{formatNumber(s.points_used)} points</span></>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
                 <td className="whitespace-nowrap px-4 py-3">{formatPrice(s.seller_amount)}</td>
                 <td className="px-4 py-3">{s.seller_name}</td>
                 <td className="px-4 py-3">

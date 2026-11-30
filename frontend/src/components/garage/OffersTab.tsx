@@ -81,6 +81,11 @@ export function OffersTab() {
                 <div className="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-1">
                   <p className="font-display text-lg font-extrabold text-ink">{formatPrice(o.amount)}</p>
                   <p className="text-xs text-muted">{pct}% of {formatPrice(o.listing_price)}</p>
+                  {o.points_used > 0 && (
+                    <p className="text-xs font-medium text-ink">
+                      {o.points_used.toLocaleString("en-IN")} points · CarVypaar pays {formatPrice(o.points_discount)}
+                    </p>
+                  )}
                   <span className={clsx("rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider", STATUS[o.status])}>
                     {o.status}
                   </span>
