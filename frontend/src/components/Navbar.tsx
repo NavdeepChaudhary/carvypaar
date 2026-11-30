@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, Gauge, Gavel, LogOut, Menu, Plus, User as UserIcon, X } from "lucide-react";
+import { BadgeCheck, Gauge, Gavel, Loader2, LogOut, Menu, Plus, User as UserIcon, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,7 +36,7 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 export function Navbar() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, signingIn, logout } = useAuth();
   const links = user?.role === "admin" ? [...NAV_LINKS, { href: "/admin", label: "Admin" }] : NAV_LINKS;
   const pathname = usePathname();
   const router = useRouter();
@@ -58,7 +58,15 @@ export function Navbar() {
     router.push("/");
   };
 
-  const authArea = loading ? (
+  const authArea = signingIn && !user ? (
+    <span
+      role="status"
+      className="flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-line px-3 text-sm font-medium text-muted"
+    >
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      Signing in…
+    </span>
+  ) : loading ? (
     <Skeleton className="h-10 w-28 rounded-xl" />
   ) : user ? (
     <div className="flex items-center gap-2">
