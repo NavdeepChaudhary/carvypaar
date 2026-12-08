@@ -101,9 +101,10 @@ class Settings(BaseSettings):
     # When True, new listings start as "pending" until an admin approves them in
     # the admin dashboard (/admin). Admins' own listings are always published directly.
     REQUIRE_LISTING_APPROVAL: bool = True
-    # When True, cars listed by members of an approved (verified) dealership skip that
-    # review and go live straight away. Off by default: dealer cars are reviewed too.
-    VERIFIED_DEALERS_SKIP_APPROVAL: bool = False
+    # When True (the default), cars listed by members of an approved (verified) dealership
+    # skip that review and go live straight away: the dealer itself was already checked.
+    # Set it to False to review dealer cars like everyone else's.
+    VERIFIED_DEALERS_SKIP_APPROVAL: bool = True
     # Most cars one CSV bulk upload may create.
     DEALER_IMPORT_MAX_ROWS: int = 200
 

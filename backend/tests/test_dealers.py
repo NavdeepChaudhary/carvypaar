@@ -132,13 +132,13 @@ def test_claim_existing_private_listings(client, owner, admin):  # noqa: F811
     assert len(client.get("/api/dealers/me/listings", headers=h(owner)).json()) == 1
 
 
-def test_verified_dealers_can_skip_approval(client, owner, dealer, register_user, monkeypatch):
+def test_verified_dealers_skip_approval_by_default(client, owner, dealer, register_user, monkeypatch):
     monkeypatch.setattr(settings, "REQUIRE_LISTING_APPROVAL", True)
     private = register_user("private@example.com", role="seller")
-    assert create_car(client, owner["access_token"])["status"] == "pending"
-    monkeypatch.setattr(settings, "VERIFIED_DEALERS_SKIP_APPROVAL", True)
     assert create_car(client, owner["access_token"])["status"] == "active"
     assert create_car(client, private["access_token"])["status"] == "pending"
+    monkeypatch.setattr(settings, "VERIFIED_DEALERS_SKIP_APPROVAL", False)
+    assert create_car(client, owner["access_token"])["status"] == "pending"
 
 
 # ---------------------------------------------------------------- team

@@ -28,6 +28,8 @@ services:
         sync: false              # your Vercel URL (https://...vercel.app); Render asks for it on first deploy
       - key: REQUIRE_LISTING_APPROVAL
         value: "true"
+      - key: VERIFIED_DEALERS_SKIP_APPROVAL
+        value: "true"            # approved dealers' cars go live without review
       - key: WEB_CONCURRENCY
         value: "1"               # free instances have 512 MB RAM
       - key: CLERK_PUBLISHABLE_KEY
