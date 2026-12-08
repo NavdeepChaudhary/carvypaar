@@ -4,6 +4,7 @@
     (prompts for the password if --password is omitted)
     python -m app.cli seed --count 36      # demo sellers + listings
     python -m app.cli export-training-data  # real listings -> ml/data/processed/marketplace.csv
+    python -m app.cli vapid-keys            # a key pair for phone/desktop push notifications
 """
 from __future__ import annotations
 
@@ -75,7 +76,20 @@ def main(argv: list[str] | None = None) -> int:
     p_exp = sub.add_parser("export-training-data", help="Export marketplace listings for model retraining")
     p_exp.add_argument("--out", default=None, help="CSV path (default: ml/data/processed/marketplace.csv)")
 
+    sub.add_parser("vapid-keys", help="Print a new key pair for Web Push (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY)")
+
     args = parser.parse_args(argv)
+    if args.command == "vapid-keys":
+        from app.services.push_service import generate_vapid_keys
+
+        public, private = generate_vapid_keys()
+        print("Add these to the API's environment (on Render: the service's Environment tab):")
+        print()
+        print(f"VAPID_PUBLIC_KEY={public}")
+        print(f"VAPID_PRIVATE_KEY={private}")
+        print()
+        print("Keep the private key secret. Changing the keys later signs everyone out of push.")
+        return 0
     if args.command == "create-admin":
         return create_admin(args.email, args.name, args.password)
     if args.command == "seed":

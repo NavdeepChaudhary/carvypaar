@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.security import utcnow
 from app.models import Notification, NotificationType
 from app.realtime import hub
+from app.services import push_service
 from app.schemas.interaction import NotificationRead
 
 _PENDING_KEY = "pending_notifications"
@@ -50,6 +51,7 @@ def _push_after_commit(session: Session) -> None:
     for n in pending or []:
         payload = NotificationRead.model_validate(n).model_dump(mode="json")
         hub.publish_user(n.user_id, {"type": "notification", "notification": payload})
+        push_service.deliver_later(n.user_id, payload)  # phone/desktop push, if turned on
 
 
 @event.listens_for(Session, "after_rollback")

@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { toast } from "sonner";
 
 import { ApiError, apiFetch, onSessionChange, refreshSession, setAccessToken } from "@/lib/api";
+import { disablePush } from "@/lib/push";
 import { CLERK_ENABLED } from "@/lib/clerk";
 import type { AuthResponse, ProfileUpdate, User } from "@/lib/types";
 
@@ -172,6 +173,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // This browser stops getting the account's phone notifications (best effort, never blocks sign-out).
+    await disablePush().catch(() => undefined);
     try {
       await apiFetch<void>("/api/auth/logout", { method: "POST", auth: false });
     } catch {

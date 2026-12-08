@@ -8,6 +8,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/context/AuthContext";
+
+import { PushToggle } from "./PushToggle";
 import { useSocket, type SocketMessage } from "@/hooks/useSocket";
 import { notificationsApi } from "@/lib/auctions";
 import { timeAgo } from "@/lib/format";
@@ -180,6 +182,7 @@ export function NotificationBell() {
                 })}
               </ul>
             )}
+            <PushToggle className="border-t border-line/60 px-4 py-3" />
           </motion.div>
         )}
       </AnimatePresence>

@@ -18,7 +18,20 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
 
-from app.api.routes import admin, auctions, auth, dealers, engagement, interactions, listings, price, test_drives, users, ws
+from app.api.routes import (
+    admin,
+    auctions,
+    auth,
+    dealers,
+    engagement,
+    interactions,
+    listings,
+    price,
+    push,
+    test_drives,
+    users,
+    ws,
+)
 from app.core.config import settings
 from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
 from app.core.rate_limit import limiter
@@ -135,6 +148,7 @@ def create_app() -> FastAPI:
     app.include_router(test_drives.router, prefix=settings.API_PREFIX)
     app.include_router(engagement.router, prefix=settings.API_PREFIX)
     app.include_router(engagement.admin, prefix=settings.API_PREFIX)
+    app.include_router(push.router, prefix=settings.API_PREFIX)
     app.include_router(interactions.offers, prefix=settings.API_PREFIX)
     app.include_router(interactions.messages, prefix=settings.API_PREFIX)
     app.include_router(interactions.notifications, prefix=settings.API_PREFIX)

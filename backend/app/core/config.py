@@ -83,6 +83,13 @@ class Settings(BaseSettings):
     # --- Redis (optional): shared rate limits, lockouts and WebSocket fan-out across workers ---
     REDIS_URL: str | None = None
 
+    # --- Web Push (phone/desktop notifications) ---
+    # Make a key pair with `python -m app.cli vapid-keys`. Leave unset to turn push off.
+    VAPID_PUBLIC_KEY: str | None = None
+    VAPID_PRIVATE_KEY: str | None = None
+    # Who push services can contact about this sender: a mailto: or https: URL.
+    VAPID_SUBJECT: str = "https://carvypaar.vercel.app"
+
     # --- Rate limiting ---
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_DEFAULT: str = "200/minute"

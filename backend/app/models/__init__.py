@@ -24,6 +24,7 @@ from app.models.enums import (
 from app.models.interaction import Message, Offer
 from app.models.loyalty import LoyaltyEntry
 from app.models.notification import Notification
+from app.models.push import PushSubscription
 from app.models.test_drive import TestDrive
 from app.models.user import RefreshToken, User
 
@@ -52,6 +53,7 @@ __all__ = [
     "NotificationType",
     "Offer",
     "OfferStatus",
+    "PushSubscription",
     "RefreshToken",
     "ReportReason",
     "ReportStatus",
