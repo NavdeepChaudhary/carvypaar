@@ -113,7 +113,7 @@ export function DealerImport() {
           <div className="glass space-y-3 rounded-2xl border-l-4 border-l-emerald-500 p-6" aria-live="polite">
             <p className="font-semibold">{done.created} car{done.created === 1 ? "" : "s"} added.</p>
             <p className="text-sm text-muted">
-              Add photos to each one from <Link href="/dealer?tab=cars" className="font-semibold text-ink hover:underline">Cars</Link> → Edit.
+              Add photos from the <Link href="/dealer?tab=cars" className="font-semibold text-ink hover:underline">Cars</Link> tab: click “Add photos” on each car.
               Cars with photos get far more views.
             </p>
             {done.errors.length > 0 && <RowErrors errors={done.errors} skipped />}

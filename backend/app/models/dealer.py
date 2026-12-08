@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, enum_column
@@ -92,3 +92,25 @@ class DealershipInvite(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     dealership: Mapped[Dealership] = relationship(back_populates="invites")
+
+
+class DealerReview(TimestampMixin, Base):
+    """A buyer's 1-5 star rating of a dealership, with an optional comment. One per buyer per
+    dealership (posting again updates it). Only buyers who contacted the dealer about a car
+    (message, offer or test drive) may review, which keeps out drive-by fake reviews."""
+
+    __tablename__ = "dealer_reviews"
+    __table_args__ = (
+        UniqueConstraint("dealership_id", "user_id", name="uq_dealer_reviews_dealership_user"),
+        CheckConstraint("rating >= 1 AND rating <= 5", name="rating_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dealership_id: Mapped[int] = mapped_column(ForeignKey("dealerships.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    # The dealer's public reply, if any.
+    reply: Mapped[str | None] = mapped_column(Text)
+
+    user: Mapped[User] = relationship()

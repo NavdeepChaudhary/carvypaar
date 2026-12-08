@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { CarFront, Plus, Search } from "lucide-react";
+import { CarFront, ImagePlus, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +16,8 @@ import { STATUS_STYLES } from "@/lib/constants";
 import { dealersApi } from "@/lib/dealers";
 import { formatKm, formatNumber, formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
+
+import { QuickPhotosModal } from "./QuickPhotosModal";
 import type { DealerListingRow, ListingStatus } from "@/lib/types";
 
 const FILTERS: { id: ListingStatus | "all"; label: string }[] = [
@@ -36,6 +38,7 @@ export function DealerCars() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<DealerListingRow | null>(null);
+  const [photosFor, setPhotosFor] = useState<DealerListingRow["listing"] | null>(null);
 
   useEffect(() => {
     dealersApi.listings().then(setRows).catch((e) => {
@@ -43,6 +46,8 @@ export function DealerCars() {
       setRows([]);
     });
   }, []);
+
+  const noPhotos = rows?.filter((r) => r.listing.image_count === 0).length ?? 0;
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: rows?.length ?? 0 };
@@ -119,6 +124,12 @@ export function DealerCars() {
         </div>
       </div>
 
+      {noPhotos > 0 && (
+        <p className="rounded-xl bg-amber-500/10 p-3 text-sm">
+          <strong>{noPhotos}</strong> car{noPhotos === 1 ? " has" : "s have"} no photos yet. Cars with photos get far more views: click “Add photos” on a row to upload them.
+        </p>
+      )}
+
       {shown.length === 0 ? (
         <p className="glass rounded-2xl p-8 text-center text-sm text-muted">No cars match.</p>
       ) : (
@@ -143,7 +154,14 @@ export function DealerCars() {
                         <CarImage src={l.cover_image} alt={l.title} className="h-12 w-20 shrink-0 rounded-lg" />
                         <div className="min-w-0">
                           <Link href={`/cars/${l.id}`} className="line-clamp-1 font-semibold hover:text-ink">{l.title}</Link>
-                          <p className="text-xs text-muted">{l.year} · {formatKm(l.mileage)} · {l.image_count} photo{l.image_count === 1 ? "" : "s"}</p>
+                          <p className="text-xs text-muted">
+                            {l.year} · {formatKm(l.mileage)} ·{" "}
+                            <button type="button" onClick={() => setPhotosFor(l)}
+                              className={clsx("inline-flex items-center gap-1 font-semibold hover:underline", l.image_count === 0 ? "text-red-600 dark:text-red-400" : "text-ink")}>
+                              <ImagePlus className="h-3 w-3" aria-hidden />
+                              {l.image_count === 0 ? "Add photos" : `${l.image_count} photo${l.image_count === 1 ? "" : "s"}`}
+                            </button>
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -180,6 +198,10 @@ export function DealerCars() {
           </table>
         </div>
       )}
+
+      <QuickPhotosModal car={photosFor} onClose={() => setPhotosFor(null)}
+        onUploaded={(id, count, cover) => setRows((list) => list?.map((r) => r.listing.id === id
+          ? { ...r, listing: { ...r.listing, image_count: count, cover_image: r.listing.cover_image ?? cover } } : r) ?? null)} />
 
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete this car?"
         description={deleting ? <>“{deleting.listing.title}”, its photos, offers and messages will be deleted. This can&apos;t be undone.</> : undefined}>

@@ -186,4 +186,4 @@ def contact_seller(
     db: Session = Depends(get_db),
 ) -> MessageRead:
     listing = svc.get_visible_listing(db, listing_id, user)
-    return interactions.to_message_read(interactions.contact_seller(db, user, listing, payload.body))
+    return interactions.to_message_read(interactions.contact_seller(db, user, listing, payload.body), user)

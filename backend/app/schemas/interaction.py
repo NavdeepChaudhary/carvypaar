@@ -71,6 +71,11 @@ class MessageRead(BaseModel):
     body: str
     read_at: UtcDatetime | None
     created_at: UtcDatetime
+    # Dealer cars: the buyer in the conversation. A dealer team shares one thread per buyer,
+    # whichever teammate the messages went to.
+    customer: PublicUser | None = None
+    # True when the viewer sees this message as part of their dealer team, not as a party to it.
+    via_team: bool = False
 
 
 # ---------------------------------------------------------------- notifications

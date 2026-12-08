@@ -16,7 +16,13 @@ from app.core.security import ensure_aware, utcnow
 from app.models import Listing, ListingStatus, NotificationType, TestDrive, TestDriveStatus, User
 from app.schemas.test_drive import TestDriveCreate, TestDriveRead
 from app.schemas.user import PublicUser
-from app.services.listing_service import ListingError, approved_dealership_id, dealership_brief, is_owner
+from app.services.listing_service import (
+    ListingError,
+    approved_dealership_id,
+    dealership_brief,
+    is_owner,
+    seller_side_ids,
+)
 from app.services.notification_service import notify
 
 MIN_NOTICE = timedelta(hours=1)
@@ -69,10 +75,7 @@ def to_read(td: TestDrive, viewer: User) -> TestDriveRead:
 
 def _sellers(listing: Listing) -> list[int]:
     """Who hears about a booking: the seller, plus the dealer team for a dealership's car."""
-    ids = {listing.seller_id}
-    if dealership_brief(listing) is not None and listing.dealership is not None:
-        ids.update(m.user_id for m in listing.dealership.members)
-    return sorted(ids)
+    return sorted(seller_side_ids(listing))
 
 
 def book(db: Session, buyer: User, listing: Listing, data: TestDriveCreate) -> TestDrive:

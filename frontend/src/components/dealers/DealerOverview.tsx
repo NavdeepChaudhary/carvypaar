@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, CarFront, Eye, HandCoins, Heart, PackageCheck, Users } from "lucide-react";
+import { ArrowRight, CarFront, Eye, HandCoins, Heart, PackageCheck, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { ColumnChart } from "@/components/admin/charts";
 import { CarCard } from "@/components/cars/CarCard";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -75,6 +76,22 @@ export function DealerOverview({ onGo }: { onGo: (tab: "cars" | "import" | "team
         <Stat icon={HandCoins} label="Offers waiting for a reply" value={data.offers_pending} />
         <Stat icon={PackageCheck} label="Sold in the last 30 days" value={data.sold_30d} />
         <Stat icon={Users} label="Team members" value={data.team_size} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+        <ColumnChart title="New viewers per day (last 30 days)" unit="viewers"
+          data={data.views_daily.map((d) => ({ date: d.date, value: d.views }))} />
+        <div className="glass flex flex-col justify-center rounded-2xl p-5">
+          <p className="flex items-center gap-2 text-sm text-muted"><Star className="h-4 w-4 text-ink" aria-hidden /> Buyer rating</p>
+          {data.rating_avg !== null ? (
+            <>
+              <p className="mt-2 font-display text-3xl font-extrabold tabular-nums">{data.rating_avg.toFixed(1)}<span className="text-base text-muted"> / 5</span></p>
+              <p className="text-xs text-muted">from {formatNumber(data.rating_count)} review{data.rating_count === 1 ? "" : "s"}</p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-muted">No reviews yet. Buyers who contact you can rate your dealership.</p>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-3 text-sm">

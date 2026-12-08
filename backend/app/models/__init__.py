@@ -2,7 +2,7 @@
 autogenerate sees the full metadata."""
 from app.models.auction import Auction, Bid
 from app.models.car import Favorite, Listing, ListingImage, ListingView
-from app.models.dealer import Dealership, DealershipInvite, DealershipMember
+from app.models.dealer import DealerReview, Dealership, DealershipInvite, DealershipMember
 from app.models.enums import (
     AuctionStatus,
     BodyType,
@@ -30,6 +30,7 @@ __all__ = [
     "Bid",
     "BodyType",
     "CarCondition",
+    "DealerReview",
     "DealerRole",
     "Dealership",
     "DealershipInvite",

@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Building2, CalendarClock, CheckCheck, Gavel, HandCoins, MessageSquare, Trophy, UserPlus } from "lucide-react";
+import { Bell, Building2, CalendarClock, Star, TrendingDown, CheckCheck, Gavel, HandCoins, MessageSquare, Trophy, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -23,6 +23,8 @@ const ICONS: Partial<Record<NotificationType, typeof Bell>> = {
   dealer_update: Building2,
   dealer_invite: UserPlus,
   test_drive: CalendarClock,
+  price_drop: TrendingDown,
+  dealer_review: Star,
 };
 
 /** Bell with unread badge; new notifications arrive live over /api/ws/notifications. */

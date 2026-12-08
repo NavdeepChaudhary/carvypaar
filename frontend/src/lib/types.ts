@@ -157,6 +157,10 @@ export interface Message {
   body: string;
   read_at: string | null;
   created_at: string;
+  /** Dealer cars: the buyer in this conversation (a dealer team shares one thread per buyer). */
+  customer: PublicUser | null;
+  /** True when I see this as part of my dealer team rather than as a party to it. */
+  via_team: boolean;
 }
 
 // ---------------------------------------------------------------- auctions
@@ -232,7 +236,7 @@ export interface AuctionCreate {
 
 export type NotificationType =
   | "outbid" | "auction_won" | "auction_ended" | "offer_received" | "offer_updated"
-  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "test_drive" | "system";
+  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "test_drive" | "price_drop" | "dealer_review" | "system";
 
 export interface AppNotification {
   id: number;
@@ -443,6 +447,9 @@ export interface DealershipPublic extends DealershipBrief {
   created_at: string;
   active_cars: number;
   sold_cars: number;
+  /** 1-5, one decimal; null until someone reviews. */
+  rating_avg: number | null;
+  rating_count: number;
 }
 
 /** Everything, for the dealership's own team and admins. */
@@ -508,6 +515,31 @@ export interface DealerDashboard {
   sold_30d: number;
   team_size: number;
   top_listings: ListingCard[];
+  /** New viewers per day for the last 30 days, oldest first. */
+  views_daily: { date: string; views: number }[];
+  rating_avg: number | null;
+  rating_count: number;
+}
+
+export interface DealerReview {
+  id: number;
+  rating: number;
+  comment: string;
+  reply: string | null;
+  author: string;
+  is_mine: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DealerReviewList {
+  rating_avg: number | null;
+  rating_count: number;
+  breakdown: Record<string, number>;
+  items: DealerReview[];
+  mine: DealerReview | null;
+  can_review: boolean;
+  is_team: boolean;
 }
 
 export interface DealerImportResult {

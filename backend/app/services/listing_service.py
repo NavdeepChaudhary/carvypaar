@@ -20,12 +20,14 @@ from app.models import (
     ListingStatus,
     ListingType,
     ListingView,
+    NotificationType,
     Offer,
     OfferStatus,
     User,
     UserRole,
 )
 from app.schemas.common import Page
+from app.services.notification_service import notify
 from app.schemas.listing import (
     DealershipBrief,
     ImageRead,
@@ -76,6 +78,14 @@ def is_team_member(listing: Listing, user: User | None) -> bool:
 def is_owner(listing: Listing, user: User | None) -> bool:
     """The seller, or a teammate at the seller's dealership: they run this listing."""
     return user is not None and (listing.seller_id == user.id or is_team_member(listing, user))
+
+
+def seller_side_ids(listing: Listing) -> set[int]:
+    """The seller, plus every member of the approved dealership that lists the car."""
+    ids = {listing.seller_id}
+    if dealership_brief(listing) is not None and listing.dealership is not None:
+        ids.update(m.user_id for m in listing.dealership.members)
+    return ids
 
 
 def can_manage(listing: Listing, user: User | None) -> bool:
@@ -384,8 +394,12 @@ def update_listing(db: Session, listing: Listing, data: ListingUpdate, actor: Us
                 raise ListingError(f"Can't change a {listing.status.value} listing to {target.value}", 409)
             listing.status = target
 
+    old_price = listing.price
     for field, value in changes.items():
         setattr(listing, field, value)
+
+    if "price" in changes and listing.price < old_price and listing.status == ListingStatus.ACTIVE:
+        _notify_price_drop(db, listing, old_price)
 
     # Editing a rejected listing re-submits it for review.
     if changes and listing.status == ListingStatus.REJECTED and not is_admin(actor):
@@ -393,6 +407,20 @@ def update_listing(db: Session, listing: Listing, data: ListingUpdate, actor: Us
 
     db.commit()
     return get_listing(db, listing.id)  # type: ignore[return-value]
+
+
+def _notify_price_drop(db: Session, listing: Listing, old_price: Any) -> None:
+    """Tell everyone who saved this car that it got cheaper (not the seller's own team)."""
+    team = seller_side_ids(listing)
+    drop = old_price - listing.price
+    for user_id in db.scalars(select(Favorite.user_id).where(Favorite.listing_id == listing.id)):
+        if user_id in team:
+            continue
+        notify(db, user_id, NotificationType.PRICE_DROP,
+               title=f"Price drop: {listing.year} {listing.make} {listing.model}",
+               body=f"Now ₹{float(listing.price):,.0f}, down ₹{float(drop):,.0f} from ₹{float(old_price):,.0f}.",
+               link=f"/cars/{listing.id}", data={"listing_id": listing.id, "old_price": float(old_price),
+                                                 "new_price": float(listing.price)})
 
 
 def delete_listing(db: Session, listing: Listing, actor: User | None = None) -> None:

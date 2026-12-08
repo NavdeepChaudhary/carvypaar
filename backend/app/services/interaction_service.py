@@ -21,7 +21,13 @@ from app.models import (
 from app.schemas.interaction import MessageRead, OfferRead
 from app.schemas.user import PublicUser
 from app.services import loyalty_service as loyalty
-from app.services.listing_service import ListingError, approved_dealership_id, is_owner
+from app.services.listing_service import (
+    ListingError,
+    approved_dealership_id,
+    dealership_brief,
+    is_owner,
+    seller_side_ids,
+)
 from app.services.notification_service import notify
 
 
@@ -149,7 +155,20 @@ def update_offer_status(db: Session, user: User, offer_id: int, status: str) -> 
 
 
 # ---------------------------------------------------------------- messages
-def to_message_read(m: Message) -> MessageRead:
+def _customer_id(m: Message) -> int | None:
+    """For a dealer car, the participant who isn't on the dealer team (the buyer)."""
+    if dealership_brief(m.listing) is None:
+        return None
+    team = seller_side_ids(m.listing)
+    for user_id in (m.sender_id, m.recipient_id):
+        if user_id not in team:
+            return user_id
+    return None
+
+
+def to_message_read(m: Message, viewer: User) -> MessageRead:
+    customer_id = _customer_id(m)
+    customer = m.sender if customer_id == m.sender_id else m.recipient if customer_id == m.recipient_id else None
     return MessageRead(
         id=m.id,
         listing_id=m.listing_id,
@@ -159,12 +178,16 @@ def to_message_read(m: Message) -> MessageRead:
         body=m.body,
         read_at=m.read_at,
         created_at=m.created_at,
+        customer=PublicUser.model_validate(customer) if customer is not None else None,
+        via_team=viewer.id not in (m.sender_id, m.recipient_id),
     )
 
 
 def _message_query():  # type: ignore[no-untyped-def]
     return select(Message).options(
-        selectinload(Message.listing), selectinload(Message.sender), selectinload(Message.recipient)
+        selectinload(Message.listing).selectinload(Listing.dealership),
+        selectinload(Message.sender),
+        selectinload(Message.recipient),
     )
 
 
@@ -172,21 +195,25 @@ def _send(db: Session, *, listing: Listing, sender: User, recipient_id: int, bod
     msg = Message(listing_id=listing.id, sender_id=sender.id, recipient_id=recipient_id, body=body)
     db.add(msg)
     db.flush()
-    notify(
-        db,
-        recipient_id,
-        NotificationType.MESSAGE,
-        title=f"{sender.full_name} sent you a message",
-        body=body[:200],
-        link="/garage?tab=messages",
-        data={"message_id": msg.id, "listing_id": listing.id},
-    )
+    # A message to a dealer car reaches the whole team (not the teammate who sent it).
+    team = seller_side_ids(listing)
+    to_notify = (team | {recipient_id}) - {sender.id} if recipient_id in team else {recipient_id}
+    for user_id in sorted(to_notify):
+        notify(
+            db,
+            user_id,
+            NotificationType.MESSAGE,
+            title=f"{sender.full_name} sent you a message",
+            body=body[:200],
+            link="/garage?tab=messages",
+            data={"message_id": msg.id, "listing_id": listing.id},
+        )
     db.commit()
     return db.scalar(_message_query().where(Message.id == msg.id))  # type: ignore[return-value]
 
 
 def contact_seller(db: Session, sender: User, listing: Listing, body: str) -> Message:
-    if listing.seller_id == sender.id:
+    if is_owner(listing, sender):
         raise ListingError("This is your own listing", 403)
     if listing.status != ListingStatus.ACTIVE:
         raise ListingError("This listing is no longer available", 409)
@@ -195,17 +222,30 @@ def contact_seller(db: Session, sender: User, listing: Listing, body: str) -> Me
 
 def reply(db: Session, user: User, message_id: int, body: str) -> Message:
     original = db.scalar(_message_query().where(Message.id == message_id))
-    if original is None or user.id not in (original.sender_id, original.recipient_id):
+    if original is None:
         raise ListingError("Message not found", 404)
-    other = original.sender_id if original.recipient_id == user.id else original.recipient_id
+    party = user.id in (original.sender_id, original.recipient_id)
+    on_team = is_owner(original.listing, user)
+    if not (party or on_team):
+        raise ListingError("Message not found", 404)
+    customer_id = _customer_id(original)
+    if on_team and customer_id is not None:
+        other = customer_id  # anyone on the team answers the buyer
+    else:
+        other = original.sender_id if original.recipient_id == user.id else original.recipient_id
     return _send(db, listing=original.listing, sender=user, recipient_id=other, body=body)
 
 
 def list_messages(db: Session, user: User) -> list[Message]:
+    mine = or_(Message.sender_id == user.id, Message.recipient_id == user.id)
+    dealership_id = approved_dealership_id(user)
+    if dealership_id is not None:
+        team_cars = select(Listing.id).where(Listing.dealership_id == dealership_id)
+        mine = or_(mine, Message.listing_id.in_(team_cars))
     return list(
         db.scalars(
             _message_query()
-            .where(or_(Message.sender_id == user.id, Message.recipient_id == user.id))
+            .where(mine)
             .order_by(Message.created_at.desc(), Message.id.desc())
             .limit(200)
         )
@@ -213,8 +253,11 @@ def list_messages(db: Session, user: User) -> list[Message]:
 
 
 def mark_message_read(db: Session, user: User, message_id: int) -> None:
-    msg = db.get(Message, message_id)
-    if msg is None or msg.recipient_id != user.id:
+    msg = db.scalar(_message_query().where(Message.id == message_id))
+    if msg is None:
+        raise ListingError("Message not found", 404)
+    team_inbox = is_owner(msg.listing, user) and msg.recipient_id in seller_side_ids(msg.listing)
+    if msg.recipient_id != user.id and not team_inbox:
         raise ListingError("Message not found", 404)
     if msg.read_at is None:
         msg.read_at = utcnow()

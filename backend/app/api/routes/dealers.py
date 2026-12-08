@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_optional_user
 from app.core.rate_limit import limiter
 from app.db.session import get_db
 from app.models import ListingStatus, User
@@ -21,6 +21,10 @@ from app.schemas.dealer import (
     ImportResult,
     InviteCreate,
     InviteRead,
+    ReviewCreate,
+    ReviewList,
+    ReviewRead,
+    ReviewReplyRequest,
     TeamRead,
 )
 from app.services import dealer_service as svc
@@ -164,3 +168,33 @@ def directory(
 def showroom(slug: str, db: Session = Depends(get_db)) -> DealershipPublic:
     """A verified dealer's public profile. Its cars: GET /api/listings?dealership_id=<id>."""
     return svc.get_public(db, slug)
+
+
+# ---------------------------------------------------------------- reviews
+@router.get("/{slug}/reviews", response_model=ReviewList)
+def reviews(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(get_optional_user)) -> ReviewList:
+    return svc.list_reviews(db, slug, viewer)
+
+
+@router.put("/{slug}/reviews", response_model=ReviewRead)
+@limiter.limit("10/hour")
+def save_review(
+    request: Request, slug: str, payload: ReviewCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> ReviewRead:
+    """Rate a dealer you've contacted about a car. Posting again updates your review."""
+    return svc.save_review(db, slug, user, payload)
+
+
+@router.delete("/{slug}/reviews", status_code=status.HTTP_204_NO_CONTENT)
+def delete_review(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+    svc.delete_review(db, slug, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{slug}/reviews/{review_id}/reply", response_model=ReviewRead)
+def reply_review(
+    slug: str, review_id: int, payload: ReviewReplyRequest,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+) -> ReviewRead:
+    """The dealer's public reply under a review (anyone on its team)."""
+    return svc.reply_to_review(db, slug, user, review_id, payload.reply)

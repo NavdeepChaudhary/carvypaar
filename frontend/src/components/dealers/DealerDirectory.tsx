@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, CarFront, MapPin, Search, Store } from "lucide-react";
+import { BadgeCheck, CarFront, MapPin, Search, Star, Store } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -75,6 +75,13 @@ export function DealerDirectory() {
                   <div className="min-w-0">
                     <h3 className="truncate font-semibold group-hover:text-ink">{d.name}</h3>
                     <p className="flex items-center gap-1 text-xs font-semibold text-ink"><BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Verified dealer</p>
+                    {d.rating_avg !== null && (
+                      <p className="mt-0.5 flex items-center gap-1 text-xs">
+                        <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden />
+                        <span className="font-semibold">{d.rating_avg.toFixed(1)}</span>
+                        <span className="text-muted">({formatNumber(d.rating_count)} review{d.rating_count === 1 ? "" : "s"})</span>
+                      </p>
+                    )}
                   </div>
                 </div>
                 {d.description && <p className="mt-4 line-clamp-2 text-sm text-muted">{d.description}</p>}

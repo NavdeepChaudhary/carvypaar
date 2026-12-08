@@ -47,7 +47,7 @@ def update_offer(
 # ---------------------------------------------------------------- messages
 @messages.get("", response_model=list[MessageRead])
 def list_messages(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[MessageRead]:
-    return [svc.to_message_read(m) for m in svc.list_messages(db, user)]
+    return [svc.to_message_read(m, user) for m in svc.list_messages(db, user)]
 
 
 @messages.post("/{message_id}/reply", response_model=MessageRead, status_code=status.HTTP_201_CREATED)
@@ -59,7 +59,7 @@ def reply(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> MessageRead:
-    return svc.to_message_read(svc.reply(db, user, message_id, payload.body))
+    return svc.to_message_read(svc.reply(db, user, message_id, payload.body), user)
 
 
 @messages.post("/{message_id}/read", status_code=status.HTTP_204_NO_CONTENT)

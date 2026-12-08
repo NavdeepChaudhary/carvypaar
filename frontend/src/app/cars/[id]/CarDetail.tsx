@@ -27,6 +27,7 @@ import { Spin360 } from "@/components/cars/Spin360";
 import { PriceBadge } from "@/components/price/PriceBadge";
 import { PriceInsightPanel } from "@/components/price/PriceInsightPanel";
 import { CarDetails } from "@/components/cars/SpecGrid";
+import { CompareButton } from "@/components/cars/CompareButton";
 import { EmiCalculator } from "@/components/cars/EmiCalculator";
 import { ContactSellerModal, MakeOfferModal } from "@/components/cars/ListingActionsModals";
 import { TestDriveModal } from "@/components/cars/TestDriveModal";
@@ -228,6 +229,7 @@ export default function CarDetailPage() {
               ) : (
                 <p className="rounded-xl bg-elevated p-4 text-center text-sm text-muted">This car is not available right now.</p>
               )}
+              {car.status === "active" && <CompareButton carId={car.id} />}
             </div>
           </motion.div>
 

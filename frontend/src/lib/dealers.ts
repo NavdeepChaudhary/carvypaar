@@ -7,6 +7,8 @@ import type {
   DealerImportResult,
   DealerListingRow,
   DealerMe,
+  DealerReview,
+  DealerReviewList,
   DealerTeam,
   Dealership,
   DealershipInput,
@@ -51,6 +53,13 @@ export const dealersApi = {
   directory: (params: { q?: string; city?: string; page?: number }) =>
     apiFetch<Page<DealershipPublic>>(`/api/dealers${toQueryString(params)}`, { auth: false }),
   showroom: (slug: string) => apiFetch<DealershipPublic>(`/api/dealers/${encodeURIComponent(slug)}`, { auth: false }),
+
+  reviews: (slug: string) => apiFetch<DealerReviewList>(`/api/dealers/${encodeURIComponent(slug)}/reviews`),
+  saveReview: (slug: string, rating: number, comment: string) =>
+    apiFetch<DealerReview>(`/api/dealers/${encodeURIComponent(slug)}/reviews`, { method: "PUT", body: { rating, comment } }),
+  deleteReview: (slug: string) => apiFetch<void>(`/api/dealers/${encodeURIComponent(slug)}/reviews`, { method: "DELETE" }),
+  replyToReview: (slug: string, id: number, reply: string) =>
+    apiFetch<DealerReview>(`/api/dealers/${encodeURIComponent(slug)}/reviews/${id}/reply`, { method: "POST", body: { reply } }),
 };
 
 export const adminDealersApi = {

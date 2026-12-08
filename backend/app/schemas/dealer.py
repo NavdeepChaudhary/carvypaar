@@ -116,6 +116,8 @@ class DealershipPublic(DealershipBrief):
     created_at: UtcDatetime
     active_cars: int = 0
     sold_cars: int = 0
+    rating_avg: float | None = None  # 1-5, one decimal; None until someone reviews
+    rating_count: int = 0
 
 
 class DealershipRead(DealershipPublic):
@@ -183,6 +185,11 @@ class DealerListingRow(BaseModel):
     offers_pending: int
 
 
+class DailyViews(BaseModel):
+    date: str  # YYYY-MM-DD (UTC)
+    views: int
+
+
 class DealerDashboard(BaseModel):
     cars_total: int
     cars_by_status: dict[str, int]
@@ -192,6 +199,9 @@ class DealerDashboard(BaseModel):
     sold_30d: int
     team_size: int
     top_listings: list[ListingCard]  # most viewed active cars
+    views_daily: list[DailyViews] = []  # new viewers per day, last 30 days, oldest first
+    rating_avg: float | None = None
+    rating_count: int = 0
 
 
 class ImportRowError(BaseModel):
@@ -217,3 +227,42 @@ class ReasonRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
     _clean = field_validator("reason", mode="before")(clean_text)
+
+
+# ---------------------------------------------------------------- reviews
+class ReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=1000)
+
+    @field_validator("comment", mode="before")
+    @classmethod
+    def _strip(cls, v: Any) -> Any:
+        return v.strip() if isinstance(v, str) else ("" if v is None else v)
+
+
+class ReviewReplyRequest(BaseModel):
+    reply: str = Field(min_length=1, max_length=1000)
+
+    _clean = field_validator("reply", mode="before")(clean_text)
+
+
+class ReviewRead(BaseModel):
+    id: int
+    rating: int
+    comment: str
+    reply: str | None
+    author: str  # first name and last initial, e.g. "Meera B."
+    is_mine: bool
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class ReviewList(BaseModel):
+    rating_avg: float | None
+    rating_count: int
+    breakdown: dict[int, int]  # stars -> how many
+    items: list[ReviewRead]
+    mine: ReviewRead | None
+    # Whether the viewer may post a review: signed in, not on the team, and has contacted the dealer.
+    can_review: bool
+    is_team: bool  # the viewer works at this dealership (may reply to reviews)

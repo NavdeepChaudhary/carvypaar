@@ -3,10 +3,11 @@
 import { ArrowLeft, BadgeCheck, CarFront, Globe, Mail, MapPin, MessageCircle, Phone, Store } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { CarCard, CarCardSkeleton } from "@/components/cars/CarCard";
 import { DealerLogo } from "@/components/dealers/DealerLogo";
+import { DealerReviews, Stars } from "@/components/dealers/DealerReviews";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Select } from "@/components/ui/Select";
@@ -27,6 +28,9 @@ export default function Showroom() {
   const [cars, setCars] = useState<Page<ListingCard> | null>(null);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("newest");
+  // Keep the header's stars in step when someone posts or edits a review.
+  const onRatingChange = useCallback((avg: number | null, count: number) =>
+    setDealer((d) => (d && (d.rating_avg !== avg || d.rating_count !== count) ? { ...d, rating_avg: avg, rating_count: count } : d)), []);
 
   useEffect(() => {
     dealersApi.showroom(slug).then(setDealer).catch((e) =>
@@ -80,6 +84,11 @@ export default function Showroom() {
             <p className="flex items-center gap-4 text-sm text-muted">
               <span className="flex items-center gap-1"><CarFront className="h-4 w-4" aria-hidden /> {formatNumber(dealer.active_cars)} for sale</span>
               <span>{formatNumber(dealer.sold_cars)} sold</span>
+              {dealer.rating_avg !== null && (
+                <a href="#reviews" className="flex items-center gap-1.5 hover:text-ink">
+                  <Stars value={dealer.rating_avg} /> <span className="font-semibold text-fg">{dealer.rating_avg.toFixed(1)}</span> ({formatNumber(dealer.rating_count)})
+                </a>
+              )}
             </p>
             {dealer.description && <p className="max-w-2xl whitespace-pre-line pt-2 text-sm">{dealer.description}</p>}
           </div>
@@ -133,6 +142,8 @@ export default function Showroom() {
           </>
         )}
       </section>
+
+      <DealerReviews slug={dealer.slug} dealerName={dealer.name} onRatingChange={onRatingChange} />
     </div>
   );
 }

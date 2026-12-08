@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Providers } from "@/components/Providers";
 import { ScrollButton } from "@/components/ScrollButton";
+import { CompareTray } from "@/components/cars/CompareTray";
 import { themeInitScript } from "@/context/ThemeContext";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </main>
           <Footer />
           <ScrollButton />
+          <CompareTray />
           <DemoBanner />
         </Providers>
       </body>

@@ -24,15 +24,30 @@ interface Thread {
   unread: number;
 }
 
-/** Group a flat message list into conversations: one per (listing, other person). */
+/** On a dealer car I sell (alone or with my team), the buyer is the other side of every message. */
+const sellingTo = (m: Message, meId: number) => (m.customer && m.customer.id !== meId ? m.customer : null);
+
+/** Sent by my side: me, or a teammate answering the same buyer. */
+export function isMine(m: Message, meId: number): boolean {
+  const buyer = sellingTo(m, meId);
+  return buyer ? m.sender.id !== buyer.id : m.sender.id === meId;
+}
+
+/** Waiting for my side to read it. */
+export function isIncomingUnread(m: Message, meId: number): boolean {
+  return !m.read_at && !isMine(m, meId) && (m.recipient.id === meId || !!sellingTo(m, meId));
+}
+
+/** Group a flat message list into conversations: one per (listing, other person). A dealer team
+ *  shares one conversation per buyer, whichever teammate answered. */
 function toThreads(messages: Message[], meId: number): Thread[] {
   const map = new Map<string, Thread>();
   for (const m of messages) {
-    const other = m.sender.id === meId ? m.recipient : m.sender;
+    const other = sellingTo(m, meId) ?? (m.sender.id === meId ? m.recipient : m.sender);
     const key = `${m.listing_id}:${other.id}`;
     const t = map.get(key) ?? { key, listingId: m.listing_id, listingTitle: m.listing_title, other, messages: [], unread: 0 };
     t.messages.push(m);
-    if (m.recipient.id === meId && !m.read_at) t.unread++;
+    if (isIncomingUnread(m, meId)) t.unread++;
     map.set(key, t);
   }
   const threads = [...map.values()];
@@ -104,7 +119,7 @@ export function MessagesTab({ meId }: { meId: number }) {
   // Mark incoming messages read when a conversation is opened.
   useEffect(() => {
     if (!active) return;
-    const unread = active.messages.filter((m) => m.recipient.id === meId && !m.read_at);
+    const unread = active.messages.filter((m) => isIncomingUnread(m, meId));
     if (!unread.length) return;
     const now = new Date().toISOString();
     Promise.allSettled(unread.map((m) => messagesApi.markRead(m.id))).then(() =>
@@ -177,10 +192,12 @@ export function MessagesTab({ meId }: { meId: number }) {
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
             {active.messages.map((m) => {
-              const mine = m.sender.id === meId;
+              const mine = isMine(m, meId);
+              const teammate = mine && m.sender.id !== meId; // a colleague at my dealership answered
               return (
                 <div key={m.id} className={clsx("flex", mine ? "justify-end" : "justify-start")}>
                   <div className={clsx("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", mine ? "rounded-br-sm bg-accent text-on-accent" : "rounded-bl-sm bg-elevated")}>
+                    {teammate && <p className="mb-0.5 text-[11px] font-bold text-on-accent/80">{m.sender.full_name}</p>}
                     <p className="whitespace-pre-line break-words">{m.body}</p>
                     <p className={clsx("mt-1 text-[10px]", mine ? "text-on-accent/70" : "text-muted")}>{timeAgo(m.created_at)}</p>
                   </div>

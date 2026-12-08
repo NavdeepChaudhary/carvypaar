@@ -101,4 +101,6 @@ class NotificationType(StrEnum):
     DEALER_UPDATE = "dealer_update"    # dealership approved / rejected / suspended
     DEALER_INVITE = "dealer_invite"    # invited to join a dealership's team
     TEST_DRIVE = "test_drive"          # requested / confirmed / declined / cancelled
+    PRICE_DROP = "price_drop"          # a car you saved got cheaper
+    DEALER_REVIEW = "dealer_review"    # a buyer reviewed your dealership
     SYSTEM = "system"

@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.config import settings
 from app.core.security import utcnow
 from app.models import (
+    DealerReview,
     Dealership,
     DealershipInvite,
     DealershipMember,
@@ -37,15 +38,19 @@ from app.models import (
     Favorite,
     Listing,
     ListingStatus,
+    ListingView,
+    Message,
     NotificationType,
     Offer,
     OfferStatus,
+    TestDrive,
     User,
     UserRole,
 )
 from app.schemas.common import Page
 from app.schemas.dealer import (
     AdminDealerRow,
+    DailyViews,
     DealerDashboard,
     DealerListingRow,
     DealerMe,
@@ -58,6 +63,9 @@ from app.schemas.dealer import (
     InviteRead,
     MemberRead,
     MyInvite,
+    ReviewCreate,
+    ReviewList,
+    ReviewRead,
     TeamRead,
 )
 from app.schemas.listing import DealershipBrief, ListingCreate
@@ -117,11 +125,20 @@ def _unique_slug(db: Session, name: str) -> str:
     return f"{base}-{n}"
 
 
-def _counts(db: Session, dealership_ids: list[int]) -> dict[int, dict[str, int]]:
-    """Active/sold car counts per dealership."""
-    out: dict[int, dict[str, int]] = {i: {"active_cars": 0, "sold_cars": 0} for i in dealership_ids}
+def _counts(db: Session, dealership_ids: list[int]) -> dict[int, dict[str, Any]]:
+    """Active/sold car counts and the star rating, per dealership."""
+    out: dict[int, dict[str, Any]] = {
+        i: {"active_cars": 0, "sold_cars": 0, "rating_avg": None, "rating_count": 0} for i in dealership_ids
+    }
     if not dealership_ids:
         return out
+    for d_id, avg, count in db.execute(
+        select(DealerReview.dealership_id, func.avg(DealerReview.rating), func.count())
+        .where(DealerReview.dealership_id.in_(dealership_ids))
+        .group_by(DealerReview.dealership_id)
+    ).all():
+        out[d_id]["rating_avg"] = round(float(avg), 1)
+        out[d_id]["rating_count"] = count
     rows = db.execute(
         select(Listing.dealership_id, Listing.status, func.count())
         .where(Listing.dealership_id.in_(dealership_ids), Listing.status.in_([ListingStatus.ACTIVE, ListingStatus.SOLD]))
@@ -424,7 +441,23 @@ def dashboard(db: Session, user: User) -> DealerDashboard:
         select(Listing).where(of_dealer, Listing.status == ListingStatus.ACTIVE).options(*CARD_LOADS)
         .order_by(Listing.views_count.desc(), Listing.id.desc()).limit(5)
     ))
+    since = (utcnow() - timedelta(days=29)).date()
+    per_day = {
+        str(day): count
+        for day, count in db.execute(
+            select(func.date(ListingView.created_at), func.count())
+            .join(Listing, Listing.id == ListingView.listing_id)
+            .where(of_dealer, ListingView.created_at >= since)
+            .group_by(func.date(ListingView.created_at))
+        ).all()
+    }
+    daily = [DailyViews(date=str(since + timedelta(days=i)), views=per_day.get(str(since + timedelta(days=i)), 0))
+             for i in range(30)]
+    rating = _counts(db, [d.id])[d.id]
     return DealerDashboard(
+        views_daily=daily,
+        rating_avg=rating["rating_avg"],
+        rating_count=rating["rating_count"],
         cars_total=sum(by_status.values()),
         cars_by_status=by_status,
         views_total=int(views),
@@ -655,3 +688,106 @@ def suspend(db: Session, dealership_id: int, reason: str) -> Dealership:
     db.commit()
     db.refresh(d)
     return d
+
+
+# ---------------------------------------------------------------- reviews
+def _public_dealer(db: Session, slug: str) -> Dealership:
+    d = db.scalar(select(Dealership).where(Dealership.slug == slug))
+    if d is None or d.status != DealershipStatus.APPROVED:
+        raise ListingError("Dealer not found", 404)
+    return d
+
+
+def _short_name(full_name: str) -> str:
+    parts = full_name.split()
+    if not parts:
+        return "CarVypaar user"
+    return parts[0] if len(parts) == 1 else f"{parts[0]} {parts[-1][0]}."
+
+
+def _review_read(r: DealerReview, viewer: User | None) -> ReviewRead:
+    return ReviewRead(id=r.id, rating=r.rating, comment=r.comment, reply=r.reply, author=_short_name(r.user.full_name),
+                      is_mine=viewer is not None and r.user_id == viewer.id,
+                      created_at=r.created_at, updated_at=r.updated_at)
+
+
+def has_dealt_with(db: Session, user: User, d: Dealership) -> bool:
+    """Did `user` contact this dealer about one of its cars (message, offer or test drive)?"""
+    cars = select(Listing.id).where(Listing.dealership_id == d.id)
+    for model, who in ((Message, Message.sender_id), (Offer, Offer.buyer_id), (TestDrive, TestDrive.buyer_id)):
+        if db.scalar(select(model.id).where(who == user.id, model.listing_id.in_(cars)).limit(1)) is not None:
+            return True
+    return False
+
+
+def _on_team(user: User | None, d: Dealership) -> bool:
+    return user is not None and any(m.user_id == user.id for m in d.members)
+
+
+def list_reviews(db: Session, slug: str, viewer: User | None) -> ReviewList:
+    d = _public_dealer(db, slug)
+    rows = list(db.scalars(
+        select(DealerReview).where(DealerReview.dealership_id == d.id).options(selectinload(DealerReview.user))
+        .order_by(DealerReview.created_at.desc(), DealerReview.id.desc()).limit(200)
+    ))
+    breakdown = {star: 0 for star in range(1, 6)}
+    for r in rows:
+        breakdown[r.rating] += 1
+    summary = _counts(db, [d.id])[d.id]
+    mine = next((r for r in rows if viewer is not None and r.user_id == viewer.id), None)
+    is_team = _on_team(viewer, d)
+    return ReviewList(
+        rating_avg=summary["rating_avg"],
+        rating_count=summary["rating_count"],
+        breakdown=breakdown,
+        items=[_review_read(r, viewer) for r in rows],
+        mine=_review_read(mine, viewer) if mine else None,
+        can_review=viewer is not None and not is_team and has_dealt_with(db, viewer, d),
+        is_team=is_team,
+    )
+
+
+def save_review(db: Session, slug: str, user: User, data: ReviewCreate) -> ReviewRead:
+    d = _public_dealer(db, slug)
+    if _on_team(user, d):
+        raise ListingError("You can't review your own dealership", 403)
+    if not has_dealt_with(db, user, d):
+        raise ListingError("You can review a dealer after contacting them about one of their cars", 403)
+    review = db.scalar(select(DealerReview).where(DealerReview.dealership_id == d.id, DealerReview.user_id == user.id))
+    is_new = review is None
+    if review is None:
+        review = DealerReview(dealership_id=d.id, user_id=user.id, rating=data.rating, comment=data.comment)
+        db.add(review)
+    else:
+        review.rating, review.comment = data.rating, data.comment
+    db.flush()
+    if is_new:
+        stars = "★" * data.rating + "☆" * (5 - data.rating)
+        _notify_team(db, d, f"New review for {d.name}: {stars}", data.comment[:200], link=f"/dealers/{d.slug}#reviews")
+    db.commit()
+    db.refresh(review)
+    return _review_read(review, user)
+
+
+def delete_review(db: Session, slug: str, user: User) -> None:
+    d = _public_dealer(db, slug)
+    review = db.scalar(select(DealerReview).where(DealerReview.dealership_id == d.id, DealerReview.user_id == user.id))
+    if review is None:
+        raise ListingError("Review not found", 404)
+    db.delete(review)
+    db.commit()
+
+
+def reply_to_review(db: Session, slug: str, user: User, review_id: int, reply: str) -> ReviewRead:
+    d = _public_dealer(db, slug)
+    if not _on_team(user, d):
+        raise ListingError("Only the dealership's team can reply", 403)
+    review = db.get(DealerReview, review_id)
+    if review is None or review.dealership_id != d.id:
+        raise ListingError("Review not found", 404)
+    review.reply = reply
+    notify(db, review.user_id, NotificationType.DEALER_REVIEW, title=f"{d.name} replied to your review",
+           body=reply[:200], link=f"/dealers/{d.slug}#reviews")
+    db.commit()
+    db.refresh(review)
+    return _review_read(review, user)
