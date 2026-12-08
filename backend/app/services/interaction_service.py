@@ -19,7 +19,7 @@ from app.models import (
 )
 from app.schemas.interaction import MessageRead, OfferRead
 from app.schemas.user import PublicUser
-from app.services.listing_service import ListingError
+from app.services.listing_service import ListingError, approved_dealership_id, is_owner
 from app.services.notification_service import notify
 
 
@@ -52,7 +52,7 @@ def _offer_query():  # type: ignore[no-untyped-def]
 
 
 def make_offer(db: Session, buyer: User, listing: Listing, amount, message: str | None) -> Offer:  # type: ignore[no-untyped-def]
-    if listing.seller_id == buyer.id:
+    if is_owner(listing, buyer):
         raise ListingError("You can't make an offer on your own listing", 403)
     if listing.status != ListingStatus.ACTIVE:
         raise ListingError("This listing is not accepting offers", 409)
@@ -87,7 +87,12 @@ def make_offer(db: Session, buyer: User, listing: Listing, amount, message: str 
 def list_offers(db: Session, user: User, box: Literal["received", "sent"]) -> list[Offer]:
     stmt = _offer_query()
     if box == "received":
-        stmt = stmt.join(Listing, Listing.id == Offer.listing_id).where(Listing.seller_id == user.id)
+        # Dealer teams share their inbox: offers on any of the dealership's cars.
+        mine = Listing.seller_id == user.id
+        dealership_id = approved_dealership_id(user)
+        if dealership_id is not None:
+            mine = or_(mine, Listing.dealership_id == dealership_id)
+        stmt = stmt.join(Listing, Listing.id == Offer.listing_id).where(mine)
     else:
         stmt = stmt.where(Offer.buyer_id == user.id)
     return list(db.scalars(stmt.order_by(Offer.created_at.desc(), Offer.id.desc()).limit(200)))
@@ -97,7 +102,7 @@ def update_offer_status(db: Session, user: User, offer_id: int, status: str) -> 
     offer = db.scalar(_offer_query().where(Offer.id == offer_id))
     if offer is None:
         raise ListingError("Offer not found", 404)
-    is_seller = offer.listing.seller_id == user.id
+    is_seller = is_owner(offer.listing, user)
     is_buyer = offer.buyer_id == user.id
     if not (is_seller or is_buyer):
         raise ListingError("Offer not found", 404)

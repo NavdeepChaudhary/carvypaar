@@ -20,6 +20,7 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   updateProfile: (data: ProfileUpdate) => Promise<User>;
   becomeSeller: () => Promise<User>;
+  reloadUser: () => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -156,9 +157,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return updated;
   }, []);
 
+  /** Re-read my account (e.g. after joining a dealership turned a buyer into a seller). */
+  const reloadUser = useCallback(async () => {
+    const updated = await apiFetch<User>("/api/users/me");
+    userRef.current = updated;
+    setUser(updated);
+    return updated;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, logout, updateProfile, becomeSeller }),
-    [user, loading, logout, updateProfile, becomeSeller],
+    () => ({ user, loading, logout, updateProfile, becomeSeller, reloadUser }),
+    [user, loading, logout, updateProfile, becomeSeller, reloadUser],
   );
 
   return (

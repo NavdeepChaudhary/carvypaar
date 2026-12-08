@@ -110,6 +110,18 @@ class ImageOrder(BaseModel):
 
 
 # ---------------------------------------------------------------- read models
+class DealershipBrief(BaseModel):
+    """The approved dealership a car is listed by ('Sold by <dealer>' on cards and the car page)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+    city: str
+    logo_url: str | None
+
+
 class ImageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -143,6 +155,7 @@ class ListingCard(BaseModel):
     auction_id: int | None = None  # set while the listing is (or was) sold by auction
     estimated_price: Money | None = None  # AI estimate (fixed-price listings, when a model is trained)
     price_rating: PriceRating | None = None
+    dealership: DealershipBrief | None = None  # set when an approved dealership lists it
 
 
 class ListingDetail(ListingCard):
@@ -187,6 +200,8 @@ class ListingFilters(BaseModel):
     location: str | None = Field(default=None, max_length=120)
     listing_type: ListingType | None = None
     seller_id: int | None = Field(default=None, ge=1)
+    dealership_id: int | None = Field(default=None, ge=1)
+    dealer_only: bool = False  # only cars from verified dealers
     sort: SortOption = "newest"
     page: int = Field(default=1, ge=1, le=10_000)
     page_size: int = Field(default=12, ge=1, le=48)

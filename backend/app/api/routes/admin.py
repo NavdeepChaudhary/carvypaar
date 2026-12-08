@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.db.session import get_db
-from app.models import User, UserRole
+from app.models import DealershipStatus, User, UserRole
 from app.schemas.admin import (
     AdminAuctionRow,
     AdminListingRow,
@@ -22,9 +22,10 @@ from app.schemas.admin import (
 )
 from app.schemas.auction import AuctionState
 from app.schemas.common import Page
+from app.schemas.dealer import AdminDealerRow, DealershipRead, ReasonRequest
 from app.schemas.listing import ListingCard
 from app.services import admin_service as svc
-from app.services import auction_service, listing_service
+from app.services import auction_service, dealer_service, listing_service
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 public = APIRouter(tags=["meta"])
@@ -101,6 +102,35 @@ def delete_user(user_id: int, admin: User = Depends(require_admin), db: Session 
 def sales(db: Session = Depends(get_db)) -> AdminSales:
     """Sold cars with the marketplace commission (COMMISSION_PCT) on each."""
     return svc.sales(db)
+
+
+# ---------------------------------------------------------------- dealers
+@router.get("/dealers", response_model=Page[AdminDealerRow])
+def dealers(
+    status_: DealershipStatus | None = Query(default=None, alias="status"),
+    q: str | None = Query(default=None, max_length=100),
+    page: int = Query(default=1, ge=1, le=10_000),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> Page[AdminDealerRow]:
+    return dealer_service.admin_list(db, status_, q.strip() if q else None, page, page_size)
+
+
+@router.post("/dealers/{dealership_id}/approve", response_model=DealershipRead)
+def approve_dealer(dealership_id: int, db: Session = Depends(get_db)) -> DealershipRead:
+    """Approve an application, or reinstate a suspended dealer."""
+    return dealer_service.to_read(db, dealer_service.approve(db, dealership_id))
+
+
+@router.post("/dealers/{dealership_id}/reject", response_model=DealershipRead)
+def reject_dealer(dealership_id: int, payload: ReasonRequest, db: Session = Depends(get_db)) -> DealershipRead:
+    return dealer_service.to_read(db, dealer_service.reject(db, dealership_id, payload.reason))
+
+
+@router.post("/dealers/{dealership_id}/suspend", response_model=DealershipRead)
+def suspend_dealer(dealership_id: int, payload: ReasonRequest, db: Session = Depends(get_db)) -> DealershipRead:
+    """Hide the showroom and the dealer badge; the team loses shared access to its cars."""
+    return dealer_service.to_read(db, dealer_service.suspend(db, dealership_id, payload.reason))
 
 
 # ---------------------------------------------------------------- auctions

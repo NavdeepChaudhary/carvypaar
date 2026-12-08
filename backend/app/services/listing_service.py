@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.config import settings
 from app.models import (
     AuctionStatus,
+    DealershipStatus,
     Favorite,
     Listing,
     ListingImage,
@@ -24,6 +25,7 @@ from app.models import (
 )
 from app.schemas.common import Page
 from app.schemas.listing import (
+    DealershipBrief,
     ImageRead,
     ListingCard,
     ListingCreate,
@@ -56,8 +58,33 @@ def is_admin(user: User | None) -> bool:
     return user is not None and user.role == UserRole.ADMIN
 
 
+def approved_dealership_id(user: User | None) -> int | None:
+    """The approved dealership `user` works for, if any."""
+    m = user.dealer_membership if user is not None else None
+    if m is None or m.dealership.status != DealershipStatus.APPROVED:
+        return None
+    return m.dealership_id
+
+
+def is_team_member(listing: Listing, user: User | None) -> bool:
+    """True when `user` is on the team of the approved dealership that lists this car."""
+    return listing.dealership_id is not None and approved_dealership_id(user) == listing.dealership_id
+
+
+def is_owner(listing: Listing, user: User | None) -> bool:
+    """The seller, or a teammate at the seller's dealership: they run this listing."""
+    return user is not None and (listing.seller_id == user.id or is_team_member(listing, user))
+
+
 def can_manage(listing: Listing, user: User | None) -> bool:
-    return user is not None and (listing.seller_id == user.id or is_admin(user))
+    return is_owner(listing, user) or is_admin(user)
+
+
+def dealership_brief(listing: Listing) -> DealershipBrief | None:
+    d = listing.dealership if listing.dealership_id is not None else None
+    if d is None or d.status != DealershipStatus.APPROVED:
+        return None
+    return DealershipBrief.model_validate(d)
 
 
 def favorite_ids(db: Session, user: User | None, listing_ids: Iterable[int]) -> set[int]:
@@ -92,6 +119,7 @@ def to_card(listing: Listing, fav_ids: set[int] | None = None) -> ListingCard:
         created_at=listing.created_at,
         is_favorite=listing.id in (fav_ids or set()),
         auction_id=_auction_link(listing),
+        dealership=dealership_brief(listing),
     )
 
 
@@ -122,12 +150,15 @@ def to_detail(db: Session, listing: Listing, viewer: User | None) -> ListingDeta
         seller=PublicUser.model_validate(listing.seller),
         favorites_count=fav_count,
         updated_at=listing.updated_at,
-        is_owner=viewer is not None and viewer.id == listing.seller_id,
+        is_owner=is_owner(listing, viewer),
         price_insight=price_service.insight_for(listing),
     )
 
 
 # ---------------------------------------------------------------- queries
+# Eager loads for anything rendered as a card (avoids one query per car per relationship).
+CARD_LOADS = (selectinload(Listing.images), selectinload(Listing.auction), selectinload(Listing.dealership))
+
 _SORTS: dict[str, Sequence[Any]] = {
     "newest": (Listing.created_at.desc(),),
     "oldest": (Listing.created_at.asc(),),
@@ -177,6 +208,11 @@ def _apply_filters(stmt: Select[Any], f: ListingFilters) -> Select[Any]:
             stmt = stmt.where(column == value)
     if f.seller_id is not None:
         stmt = stmt.where(Listing.seller_id == f.seller_id)
+    if f.dealership_id is not None:
+        stmt = stmt.where(Listing.dealership_id == f.dealership_id)
+    if f.dealer_only or f.dealership_id is not None:
+        # Only verified dealers: a suspended dealership's cars aren't shown as "dealer" cars.
+        stmt = stmt.where(Listing.dealership.has(status=DealershipStatus.APPROVED))
     return stmt
 
 
@@ -185,7 +221,7 @@ def search_listings(db: Session, f: ListingFilters, viewer: User | None) -> Page
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     rows = list(
         db.scalars(
-            base.options(selectinload(Listing.images), selectinload(Listing.auction))
+            base.options(*CARD_LOADS)
             .order_by(*_SORTS[f.sort], Listing.id.desc())  # id tiebreaker keeps pages stable
             .offset((f.page - 1) * f.page_size)
             .limit(f.page_size)
@@ -224,7 +260,7 @@ def get_listing(db: Session, listing_id: int) -> Listing | None:
     return db.scalar(
         select(Listing)
         .where(Listing.id == listing_id)
-        .options(selectinload(Listing.images), selectinload(Listing.seller), selectinload(Listing.auction))
+        .options(*CARD_LOADS, selectinload(Listing.seller))
     )
 
 
@@ -247,9 +283,9 @@ def get_managed_listing(db: Session, listing_id: int, user: User) -> Listing:
 
 
 def record_view(db: Session, listing: Listing, viewer: User | None, device_id: str) -> bool:
-    """Count a view once per device (the seller's own views never count). Returns True if
-    this device hadn't viewed the listing before, i.e. the counter went up."""
-    if viewer is not None and viewer.id == listing.seller_id:
+    """Count a view once per device (the seller's and their dealer team's own views never
+    count). Returns True if this device hadn't viewed the listing before, i.e. the counter went up."""
+    if is_owner(listing, viewer):
         return False
     db.add(ListingView(listing_id=listing.id, device_id=device_id))
     try:
@@ -268,7 +304,7 @@ def user_listings(db: Session, user: User) -> list[ListingCard]:
     rows = db.scalars(
         select(Listing)
         .where(Listing.seller_id == user.id)
-        .options(selectinload(Listing.images), selectinload(Listing.auction))
+        .options(*CARD_LOADS)
         .order_by(Listing.created_at.desc(), Listing.id.desc())
         .limit(200)
     )
@@ -281,7 +317,7 @@ def user_favorites(db: Session, user: User) -> list[ListingCard]:
         select(Listing)
         .join(Favorite, Favorite.listing_id == Listing.id)
         .where(Favorite.user_id == user.id)
-        .options(selectinload(Listing.images), selectinload(Listing.auction))
+        .options(*CARD_LOADS)
         .order_by(Favorite.created_at.desc(), Favorite.id.desc())
         .limit(200)
     )
@@ -290,13 +326,27 @@ def user_favorites(db: Session, user: User) -> list[ListingCard]:
 
 
 # ---------------------------------------------------------------- writes
-def create_listing(db: Session, seller: User, data: ListingCreate) -> Listing:
-    status = (
-        ListingStatus.PENDING
-        if settings.REQUIRE_LISTING_APPROVAL and not is_admin(seller)
-        else ListingStatus.ACTIVE
+def initial_status(seller: User, dealership_id: int | None) -> ListingStatus:
+    if not settings.REQUIRE_LISTING_APPROVAL or is_admin(seller):
+        return ListingStatus.ACTIVE
+    if dealership_id is not None and settings.VERIFIED_DEALERS_SKIP_APPROVAL:
+        return ListingStatus.ACTIVE
+    return ListingStatus.PENDING
+
+
+def build_listing(seller: User, data: ListingCreate) -> Listing:
+    """A new, unsaved listing. Members of an approved dealership list under it."""
+    dealership_id = approved_dealership_id(seller)
+    return Listing(
+        seller_id=seller.id,
+        dealership_id=dealership_id,
+        status=initial_status(seller, dealership_id),
+        **data.model_dump(),
     )
-    listing = Listing(seller_id=seller.id, status=status, **data.model_dump())
+
+
+def create_listing(db: Session, seller: User, data: ListingCreate) -> Listing:
+    listing = build_listing(seller, data)
     db.add(listing)
     db.commit()
     return get_listing(db, listing.id)  # type: ignore[return-value]

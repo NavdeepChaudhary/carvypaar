@@ -39,6 +39,7 @@ const car = {
   updated_at: "",
   is_owner: false,
   price_insight: null,
+  dealership: null,
 } as ListingDetail;
 
 describe("seo", () => {

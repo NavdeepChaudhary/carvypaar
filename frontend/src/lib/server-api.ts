@@ -4,7 +4,7 @@
  * pages fall back to the generic site metadata instead of waiting on it.
  */
 import { IS_STATIC_EXPORT } from "./site";
-import type { AuctionDetail, ListingCard, ListingDetail, Page } from "./types";
+import type { AuctionDetail, DealershipPublic, ListingCard, ListingDetail, Page } from "./types";
 
 const API_BASE = (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const TIMEOUT_MS = 3000;
@@ -32,6 +32,11 @@ export function getListing(id: string): Promise<ListingDetail | null> {
 export function getAuction(id: string): Promise<AuctionDetail | null> {
   if (!/^\d+$/.test(id)) return Promise.resolve(null);
   return getJson<AuctionDetail>(`/auctions/${id}`, 120);
+}
+
+export function getDealer(slug: string): Promise<DealershipPublic | null> {
+  if (!/^[a-z0-9-]{1,140}$/.test(slug)) return Promise.resolve(null);
+  return getJson<DealershipPublic>(`/dealers/${slug}`, 600);
 }
 
 /** Ids of the active listings, for the sitemap (capped so a huge catalogue can't stall the build). */

@@ -2,7 +2,8 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { CarFront, Gavel, HandCoins, Heart, MessageSquare } from "lucide-react";
+import { CarFront, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -43,8 +44,15 @@ function Garage() {
 
   return (
     <div className="container-page pb-20 pt-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Dashboard</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold uppercase sm:text-4xl">My garage</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Dashboard</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold uppercase sm:text-4xl">My garage</h1>
+        </div>
+        <Link href="/dealer" className="flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold hover:border-accent hover:text-ink">
+          <Store className="h-4 w-4" aria-hidden /> Dealer portal
+        </Link>
+      </div>
 
       <div className="mt-8 flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Garage sections">
         {TABS.map(({ id, label, icon: Icon }) => (

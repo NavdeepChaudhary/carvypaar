@@ -25,6 +25,7 @@ from app.models.enums import BodyType, CarCondition, FuelType, ListingStatus, Li
 
 if TYPE_CHECKING:
     from app.models.auction import Auction
+    from app.models.dealer import Dealership
     from app.models.interaction import Message, Offer
     from app.models.user import User
 
@@ -41,6 +42,9 @@ class Listing(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     seller_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # Set when a member of an approved dealership lists the car: the whole team can manage it,
+    # and it appears in the dealership's showroom. Null for private sellers.
+    dealership_id: Mapped[int | None] = mapped_column(ForeignKey("dealerships.id", ondelete="SET NULL"), index=True)
 
     title: Mapped[str] = mapped_column(String(150))
     make: Mapped[str] = mapped_column(String(60), index=True)
@@ -71,6 +75,7 @@ class Listing(TimestampMixin, Base):
     rejection_reason: Mapped[str | None] = mapped_column(String(500))
 
     seller: Mapped[User] = relationship(back_populates="listings")
+    dealership: Mapped[Dealership | None] = relationship(back_populates="listings")
     images: Mapped[list[ListingImage]] = relationship(
         back_populates="listing", cascade="all, delete-orphan", order_by="ListingImage.position"
     )

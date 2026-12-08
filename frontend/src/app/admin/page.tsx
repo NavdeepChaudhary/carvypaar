@@ -2,13 +2,14 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { BarChart3, Gavel, LayoutDashboard, Users } from "lucide-react";
+import { BarChart3, Gavel, LayoutDashboard, Store, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { AuctionsTable } from "@/components/admin/AuctionsTable";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { DealersTable } from "@/components/admin/DealersTable";
 import { Overview } from "@/components/admin/Overview";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -18,6 +19,7 @@ const TABS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "insights", label: "Insights", icon: BarChart3 },
   { id: "users", label: "Manage users", icon: Users },
+  { id: "dealers", label: "Dealers", icon: Store },
   { id: "auctions", label: "Auctions", icon: Gavel },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
@@ -67,6 +69,7 @@ function Admin() {
         {tab === "dashboard" && <AdminDashboard />}
         {tab === "insights" && <Overview onReview={() => go("dashboard")} />}
         {tab === "users" && <UsersTable />}
+        {tab === "dealers" && <DealersTable />}
         {tab === "auctions" && <AuctionsTable />}
       </div>
     </div>

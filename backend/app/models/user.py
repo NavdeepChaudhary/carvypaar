@@ -13,6 +13,7 @@ from app.models.enums import UserRole
 if TYPE_CHECKING:
     from app.models.auction import Bid
     from app.models.car import Favorite, Listing
+    from app.models.dealer import DealershipMember
     from app.models.interaction import Offer
     from app.models.notification import Notification
 
@@ -49,6 +50,9 @@ class User(TimestampMixin, Base):
     )
     refresh_tokens: Mapped[list[RefreshToken]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+    dealer_membership: Mapped[DealershipMember | None] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True, uselist=False
     )
 
     @property

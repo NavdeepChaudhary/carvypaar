@@ -80,6 +80,8 @@ export interface ListingCard {
   auction_id: number | null;
   estimated_price: number | null;
   price_rating: PriceRating | null;
+  /** The verified dealership listing this car, if any. */
+  dealership: DealershipBrief | null;
 }
 
 export interface ListingDetail extends ListingCard {
@@ -225,7 +227,7 @@ export interface AuctionCreate {
 
 export type NotificationType =
   | "outbid" | "auction_won" | "auction_ended" | "offer_received" | "offer_updated"
-  | "message" | "listing_approved" | "listing_rejected" | "system";
+  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "system";
 
 export interface AppNotification {
   id: number;
@@ -379,4 +381,108 @@ export interface AdminAuctionRow {
   listing_title: string;
   seller_name: string;
   cover_image: string | null;
+}
+
+// ---------------------------------------------------------------- dealers
+export type DealershipStatus = "pending" | "approved" | "rejected" | "suspended";
+export type DealerRole = "owner" | "staff";
+
+export interface DealershipBrief {
+  id: number;
+  name: string;
+  slug: string;
+  city: string;
+  logo_url: string | null;
+}
+
+/** A verified dealer's public showroom profile. */
+export interface DealershipPublic extends DealershipBrief {
+  phone: string;
+  email: string | null;
+  address: string;
+  website: string | null;
+  description: string;
+  approved_at: string | null;
+  created_at: string;
+  active_cars: number;
+  sold_cars: number;
+}
+
+/** Everything, for the dealership's own team and admins. */
+export interface Dealership extends DealershipPublic {
+  status: DealershipStatus;
+  rejection_reason: string | null;
+  gst_number: string | null;
+  owner_id: number;
+  updated_at: string;
+}
+
+export interface DealershipInput {
+  name: string;
+  phone: string;
+  email: string | null;
+  address: string;
+  city: string;
+  gst_number: string | null;
+  website: string | null;
+  description: string;
+}
+
+export interface DealerInviteForMe {
+  id: number;
+  dealership: DealershipBrief;
+  invited_by: string | null;
+  created_at: string;
+}
+
+export interface DealerMe {
+  dealership: Dealership | null;
+  role: DealerRole | null;
+  invites: DealerInviteForMe[];
+}
+
+export interface DealerMember {
+  user_id: number;
+  full_name: string;
+  email: string;
+  avatar_url: string | null;
+  role: DealerRole;
+  joined_at: string;
+  listings: number;
+}
+
+export interface DealerTeam {
+  members: DealerMember[];
+  invites: { id: number; email: string; created_at: string }[];
+}
+
+export interface DealerListingRow {
+  listing: ListingCard;
+  listed_by: string;
+  offers_pending: number;
+}
+
+export interface DealerDashboard {
+  cars_total: number;
+  cars_by_status: Record<ListingStatus, number>;
+  views_total: number;
+  favorites_total: number;
+  offers_pending: number;
+  sold_30d: number;
+  team_size: number;
+  top_listings: ListingCard[];
+}
+
+export interface DealerImportResult {
+  created: number;
+  created_ids: number[];
+  errors: { row: number; message: string }[];
+}
+
+export interface AdminDealerRow {
+  dealership: Dealership;
+  owner_name: string;
+  owner_email: string;
+  members: number;
+  cars: number;
 }

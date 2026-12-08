@@ -8,6 +8,18 @@ class UserRole(StrEnum):
     ADMIN = "admin"
 
 
+class DealershipStatus(StrEnum):
+    PENDING = "pending"        # applied, waiting for an admin
+    APPROVED = "approved"      # verified dealer: showroom page is public, badge on cars
+    REJECTED = "rejected"      # the owner can edit the details and re-apply
+    SUSPENDED = "suspended"    # taken down by an admin
+
+
+class DealerRole(StrEnum):
+    OWNER = "owner"    # manages the business details and the team
+    STAFF = "staff"    # manages the dealership's cars
+
+
 class FuelType(StrEnum):
     PETROL = "petrol"
     DIESEL = "diesel"
@@ -79,4 +91,6 @@ class NotificationType(StrEnum):
     MESSAGE = "message"
     LISTING_APPROVED = "listing_approved"
     LISTING_REJECTED = "listing_rejected"
+    DEALER_UPDATE = "dealer_update"    # dealership approved / rejected / suspended
+    DEALER_INVITE = "dealer_invite"    # invited to join a dealership's team
     SYSTEM = "system"

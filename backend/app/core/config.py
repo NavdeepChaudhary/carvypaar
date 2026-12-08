@@ -92,6 +92,11 @@ class Settings(BaseSettings):
     # When True, new listings start as "pending" until an admin approves them in
     # the admin dashboard (/admin). Admins' own listings are always published directly.
     REQUIRE_LISTING_APPROVAL: bool = True
+    # When True, cars listed by members of an approved (verified) dealership skip that
+    # review and go live straight away. Off by default: dealer cars are reviewed too.
+    VERIFIED_DEALERS_SKIP_APPROVAL: bool = False
+    # Most cars one CSV bulk upload may create.
+    DEALER_IMPORT_MAX_ROWS: int = 200
 
     # --- Auctions ---
     # A bid arriving with <= ANTI_SNIPE_WINDOW_SECONDS left extends the end time

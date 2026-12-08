@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { Camera, Fuel, Gauge, MapPin, Settings2 } from "lucide-react";
+import { BadgeCheck, Camera, Fuel, Gauge, MapPin, Settings2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -88,7 +88,14 @@ export function CarCard({ car, index = 0, showStatus, onFavoriteChange, footer }
             </div>
           </dl>
           <p className="mt-3 flex items-center gap-1.5 border-t border-line/60 pt-3 text-xs text-muted">
-            <MapPin className="h-3.5 w-3.5" aria-hidden /> {car.location}
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /> <span className="truncate">{car.location}</span>
+            {car.dealership && (
+              <span className="ml-auto flex min-w-0 items-center gap-1 font-semibold text-ink" title={`Verified dealer: ${car.dealership.name}`}>
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="sr-only">Verified dealer:</span>
+                <span className="truncate">{car.dealership.name}</span>
+              </span>
+            )}
           </p>
         </div>
       </Link>

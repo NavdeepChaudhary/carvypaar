@@ -20,6 +20,7 @@ const NAV_LINKS: { href: string; label: string }[] = [
   { href: "/", label: "Home" },
   { href: "/cars", label: "Buy a car" },
   { href: "/auctions", label: "Auctions" },
+  { href: "/dealers", label: "Dealers" },
   { href: "/price-check", label: "Price check" },
   { href: "/garage", label: "My garage" },
 ];

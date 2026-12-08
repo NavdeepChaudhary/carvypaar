@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
+  BadgeCheck,
   Car,
   Eye,
   Heart,
@@ -24,6 +25,7 @@ import { PriceBadge } from "@/components/price/PriceBadge";
 import { PriceInsightPanel } from "@/components/price/PriceInsightPanel";
 import { CarDetails } from "@/components/cars/SpecGrid";
 import { ContactSellerModal, MakeOfferModal } from "@/components/cars/ListingActionsModals";
+import { DealerLogo } from "@/components/dealers/DealerLogo";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -210,23 +212,45 @@ export default function CarDetailPage() {
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 }} className="glass rounded-2xl p-6">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Seller</h2>
-            <div className="mt-4 flex items-center gap-4">
-              <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-deep font-display text-lg font-extrabold text-on-accent">
-                {car.seller.full_name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{car.seller.full_name}</p>
-                <p className="text-xs text-muted">
-                  Member since {new Date(car.seller.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
-                </p>
-                {car.seller.location && (
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-muted"><MapPin className="h-3 w-3" aria-hidden /> {car.seller.location}</p>
-                )}
-              </div>
-            </div>
-            <Link href={`/cars?seller_id=${car.seller.id}`} className="mt-4 block text-sm font-semibold text-ink hover:underline">
-              More cars from this seller →
-            </Link>
+            {car.dealership ? (
+              <>
+                <div className="mt-4 flex items-center gap-4">
+                  <DealerLogo dealer={car.dealership} className="h-14 w-14 text-lg" />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{car.dealership.name}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-ink">
+                      <BadgeCheck className="h-3.5 w-3.5" aria-hidden /> Verified dealer
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                      <MapPin className="h-3 w-3" aria-hidden /> {car.dealership.city} · Listed by {car.seller.full_name}
+                    </p>
+                  </div>
+                </div>
+                <Link href={`/dealers/${car.dealership.slug}`} className="mt-4 block text-sm font-semibold text-ink hover:underline">
+                  Visit the showroom →
+                </Link>
+              </>
+            ) : (
+              <>
+                <div className="mt-4 flex items-center gap-4">
+                  <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-deep font-display text-lg font-extrabold text-on-accent">
+                    {car.seller.full_name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{car.seller.full_name}</p>
+                    <p className="text-xs text-muted">
+                      Member since {new Date(car.seller.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
+                    </p>
+                    {car.seller.location && (
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted"><MapPin className="h-3 w-3" aria-hidden /> {car.seller.location}</p>
+                    )}
+                  </div>
+                </div>
+                <Link href={`/cars?seller_id=${car.seller.id}`} className="mt-4 block text-sm font-semibold text-ink hover:underline">
+                  More cars from this seller →
+                </Link>
+              </>
+            )}
             <p className="mt-4 flex items-start gap-2 rounded-xl bg-elevated/60 p-3 text-xs text-muted">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden />
               Never pay before seeing the car in person. Keep conversations on CarVypaar.
