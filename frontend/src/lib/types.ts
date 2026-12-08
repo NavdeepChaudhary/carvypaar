@@ -232,7 +232,7 @@ export interface AuctionCreate {
 
 export type NotificationType =
   | "outbid" | "auction_won" | "auction_ended" | "offer_received" | "offer_updated"
-  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "system";
+  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "test_drive" | "system";
 
 export interface AppNotification {
   id: number;
@@ -429,11 +429,12 @@ export interface DealershipBrief {
   slug: string;
   city: string;
   logo_url: string | null;
+  /** The public showroom phone. */
+  phone: string;
 }
 
 /** A verified dealer's public showroom profile. */
 export interface DealershipPublic extends DealershipBrief {
-  phone: string;
   email: string | null;
   address: string;
   website: string | null;
@@ -521,4 +522,30 @@ export interface AdminDealerRow {
   owner_email: string;
   members: number;
   cars: number;
+}
+
+// ---------------------------------------------------------------- test drives
+export type TestDriveStatus = "requested" | "confirmed" | "declined" | "cancelled";
+
+export interface TestDrive {
+  id: number;
+  listing_id: number;
+  listing_title: string;
+  cover_image: string | null;
+  location: string;
+  dealership: DealershipBrief | null;
+  buyer: PublicUser;
+  seller_name: string;
+  /** The buyer's phone. */
+  phone: string;
+  /** The dealership's showroom phone, for dealer cars. */
+  contact_phone: string | null;
+  scheduled_at: string;
+  note: string | null;
+  seller_note: string | null;
+  status: TestDriveStatus;
+  /** True when the viewer is on the selling side. */
+  is_seller: boolean;
+  created_at: string;
+  updated_at: string;
 }

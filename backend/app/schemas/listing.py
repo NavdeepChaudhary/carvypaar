@@ -120,6 +120,7 @@ class DealershipBrief(BaseModel):
     slug: str
     city: str
     logo_url: str | None
+    phone: str  # the public showroom phone (Call / WhatsApp buttons)
 
 
 class ImageRead(BaseModel):

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BadgeCheck, CarFront, Globe, Mail, MapPin, Phone, Store } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CarFront, Globe, Mail, MapPin, MessageCircle, Phone, Store } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { SORT_OPTIONS } from "@/lib/constants";
 import { dealersApi } from "@/lib/dealers";
 import { formatNumber } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
+import { phoneDigits, whatsappLink } from "@/lib/testDrives";
 import type { DealershipPublic, ListingCard, Page } from "@/lib/types";
 
 /** A verified dealer's public page: who they are, how to reach them, and their cars. */
@@ -87,9 +88,18 @@ export default function Showroom() {
           <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex gap-2 hover:text-ink">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> <span>{dealer.address}, {dealer.city}</span>
           </a>
-          <a href={`tel:${dealer.phone.replace(/[^+\d]/g, "")}`} className="flex items-center gap-2 font-semibold hover:text-ink">
-            <Phone className="h-4 w-4" aria-hidden /> {dealer.phone}
-          </a>
+          <div className="grid grid-cols-2 gap-2">
+            <a href={`tel:+${phoneDigits(dealer.phone)}`}
+              className="flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface font-semibold hover:border-accent hover:text-ink">
+              <Phone className="h-4 w-4" aria-hidden /> Call
+            </a>
+            <a href={whatsappLink(dealer.phone, `Hi ${dealer.name}, I found your showroom on CarVypaar and I'd like to know more about your cars.`)}
+              target="_blank" rel="noopener noreferrer"
+              className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#25D366] font-semibold text-white hover:brightness-95">
+              <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
+            </a>
+          </div>
+          <p className="flex items-center gap-2 text-muted"><Phone className="h-4 w-4" aria-hidden /> {dealer.phone}</p>
           {dealer.email && (
             <a href={`mailto:${dealer.email}`} className="flex items-center gap-2 hover:text-ink">
               <Mail className="h-4 w-4" aria-hidden /> <span className="truncate">{dealer.email}</span>

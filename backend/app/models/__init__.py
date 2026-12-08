@@ -14,12 +14,14 @@ from app.models.enums import (
     ListingType,
     NotificationType,
     OfferStatus,
+    TestDriveStatus,
     Transmission,
     UserRole,
 )
 from app.models.interaction import Message, Offer
 from app.models.loyalty import LoyaltyEntry
 from app.models.notification import Notification
+from app.models.test_drive import TestDrive
 from app.models.user import RefreshToken, User
 
 __all__ = [
@@ -47,6 +49,8 @@ __all__ = [
     "Offer",
     "OfferStatus",
     "RefreshToken",
+    "TestDrive",
+    "TestDriveStatus",
     "Transmission",
     "User",
     "UserRole",

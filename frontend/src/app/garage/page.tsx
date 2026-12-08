@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { CarFront, Coins, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
+import { CalendarClock, CarFront, Coins, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -12,6 +12,7 @@ import { MessagesTab } from "@/components/garage/MessagesTab";
 import { MyBidsTab } from "@/components/garage/MyBidsTab";
 import { MyListingsTab } from "@/components/garage/MyListingsTab";
 import { OffersTab } from "@/components/garage/OffersTab";
+import { TestDrivesTab } from "@/components/garage/TestDrivesTab";
 import { WalletTab } from "@/components/garage/WalletTab";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -21,6 +22,7 @@ const TABS = [
   { id: "bids", label: "My bids", icon: Gavel },
   { id: "favorites", label: "Saved", icon: Heart },
   { id: "offers", label: "Offers", icon: HandCoins },
+  { id: "test-drives", label: "Test drives", icon: CalendarClock },
   { id: "messages", label: "Messages", icon: MessageSquare },
   { id: "wallet", label: "Wallet", icon: Coins },
 ] as const;
@@ -82,6 +84,7 @@ function Garage() {
         {tab === "bids" && <MyBidsTab />}
         {tab === "favorites" && <FavoritesTab />}
         {tab === "offers" && <OffersTab />}
+        {tab === "test-drives" && <TestDrivesTab />}
         {tab === "messages" && <MessagesTab meId={user.id} />}
         {tab === "wallet" && <WalletTab />}
       </div>

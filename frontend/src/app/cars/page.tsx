@@ -29,7 +29,7 @@ import type { ListingCard, MakeModels, Page } from "@/lib/types";
 const PAGE_SIZE = 12;
 const FILTER_KEYS = [
   "q", "make", "model", "min_price", "max_price", "min_year", "max_year", "max_mileage",
-  "fuel_type", "transmission", "body_type", "condition", "location", "seller_id",
+  "fuel_type", "transmission", "body_type", "condition", "location", "seller_id", "dealer_only",
 ];
 
 /** Human-readable chips for the active filters. */
@@ -47,6 +47,7 @@ function chipLabel(key: string, value: string): string {
     case "body_type": return opt(BODY_OPTIONS);
     case "condition": return opt(CONDITION_OPTIONS);
     case "seller_id": return "This seller only";
+    case "dealer_only": return "Verified dealers only";
     default: return value;
   }
 }

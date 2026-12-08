@@ -82,6 +82,13 @@ class OfferStatus(StrEnum):
     WITHDRAWN = "withdrawn"
 
 
+class TestDriveStatus(StrEnum):
+    REQUESTED = "requested"    # the buyer asked; waiting for the seller
+    CONFIRMED = "confirmed"    # the seller agreed to the time
+    DECLINED = "declined"      # the seller can't do that time
+    CANCELLED = "cancelled"    # the buyer (or seller, after confirming) called it off
+
+
 class NotificationType(StrEnum):
     OUTBID = "outbid"
     AUCTION_WON = "auction_won"
@@ -93,4 +100,5 @@ class NotificationType(StrEnum):
     LISTING_REJECTED = "listing_rejected"
     DEALER_UPDATE = "dealer_update"    # dealership approved / rejected / suspended
     DEALER_INVITE = "dealer_invite"    # invited to join a dealership's team
+    TEST_DRIVE = "test_drive"          # requested / confirmed / declined / cancelled
     SYSTEM = "system"

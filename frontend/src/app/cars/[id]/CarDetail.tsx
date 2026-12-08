@@ -5,13 +5,16 @@ import { motion } from "framer-motion";
 import {
   ArrowLeft,
   BadgeCheck,
+  CalendarClock,
   Car,
   Eye,
   Heart,
   HandCoins,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Pencil,
+  Phone,
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +27,9 @@ import { Spin360 } from "@/components/cars/Spin360";
 import { PriceBadge } from "@/components/price/PriceBadge";
 import { PriceInsightPanel } from "@/components/price/PriceInsightPanel";
 import { CarDetails } from "@/components/cars/SpecGrid";
+import { EmiCalculator } from "@/components/cars/EmiCalculator";
 import { ContactSellerModal, MakeOfferModal } from "@/components/cars/ListingActionsModals";
+import { TestDriveModal } from "@/components/cars/TestDriveModal";
 import { DealerLogo } from "@/components/dealers/DealerLogo";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -36,6 +41,7 @@ import {
 } from "@/lib/constants";
 import { formatNumber, formatPrice, timeAgo } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
+import { phoneDigits, whatsappLink } from "@/lib/testDrives";
 import type { ListingDetail } from "@/lib/types";
 
 function DetailSkeleton() {
@@ -62,6 +68,7 @@ export default function CarDetailPage() {
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
   const [offerOpen, setOfferOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [testDriveOpen, setTestDriveOpen] = useState(false);
   const [view, setView] = useState<"photos" | "spin">("photos");
 
   useEffect(() => {
@@ -198,9 +205,25 @@ export default function CarDetailPage() {
                   <Button size="lg" className="w-full" onClick={requireLogin(() => setOfferOpen(true))}>
                     <HandCoins className="h-5 w-5" aria-hidden /> Make offer
                   </Button>
+                  <Button size="lg" variant="outline" className="w-full" onClick={requireLogin(() => setTestDriveOpen(true))}>
+                    <CalendarClock className="h-5 w-5" aria-hidden /> Book test drive
+                  </Button>
                   <Button size="lg" variant="outline" className="w-full" onClick={requireLogin(() => setContactOpen(true))}>
                     <MessageSquare className="h-5 w-5" aria-hidden /> Contact seller
                   </Button>
+                  {car.dealership && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <a href={`tel:+${phoneDigits(car.dealership.phone)}`}
+                        className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line font-semibold hover:border-accent hover:text-ink">
+                        <Phone className="h-4 w-4" aria-hidden /> Call
+                      </a>
+                      <a href={whatsappLink(car.dealership.phone, `Hi ${car.dealership.name}, I'm interested in the ${car.year} ${car.make} ${car.model} (${formatPrice(car.price)}) on CarVypaar: ${typeof window !== "undefined" ? window.location.href : ""}`)}
+                        target="_blank" rel="noopener noreferrer"
+                        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#25D366] font-semibold text-white hover:brightness-95">
+                        <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
+                      </a>
+                    </div>
+                  )}
                 </>
               ) : (
                 <p className="rounded-xl bg-elevated p-4 text-center text-sm text-muted">This car is not available right now.</p>
@@ -209,6 +232,8 @@ export default function CarDetailPage() {
           </motion.div>
 
           {car.price_insight && <PriceInsightPanel insight={car.price_insight} askingPrice={car.price} />}
+
+          {car.listing_type === "sale" && car.status === "active" && <EmiCalculator price={car.price} />}
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 }} className="glass rounded-2xl p-6">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Seller</h2>
@@ -261,6 +286,7 @@ export default function CarDetailPage() {
 
       <MakeOfferModal car={car} open={offerOpen} onClose={() => setOfferOpen(false)} />
       <ContactSellerModal car={car} open={contactOpen} onClose={() => setContactOpen(false)} />
+      <TestDriveModal car={car} open={testDriveOpen} onClose={() => setTestDriveOpen(false)} />
     </div>
   );
 }
