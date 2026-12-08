@@ -94,6 +94,16 @@ def claim_listings(user: User = Depends(get_current_user), db: Session = Depends
     return {"moved": svc.claim_listings(db, user)}
 
 
+@router.get("/me/leads.csv", response_class=Response)
+def leads_csv(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+    """Every offer, buyer message and test drive on the dealership's cars, as a spreadsheet."""
+    return Response(
+        content="\ufeff" + svc.leads_csv(db, user),  # BOM so Excel reads ₹ and Hindi names correctly
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="carvypaar-leads.csv"'},
+    )
+
+
 @router.post("/me/import", response_model=ImportResult)
 @limiter.limit("20/hour")
 def import_csv(

@@ -82,6 +82,19 @@ export interface ListingCard {
   price_rating: PriceRating | null;
   /** The verified dealership listing this car, if any. */
   dealership: DealershipBrief | null;
+  /** Shown first in search while featured. */
+  is_featured: boolean;
+  /** Passed a CarVypaar inspection. */
+  is_certified: boolean;
+}
+
+export type InspectionVerdict = "good" | "fair" | "attention";
+
+export interface Inspection {
+  score: number;
+  checklist: Record<string, InspectionVerdict>;
+  notes: string;
+  updated_at: string;
 }
 
 export interface ListingDetail extends ListingCard {
@@ -94,6 +107,8 @@ export interface ListingDetail extends ListingCard {
   updated_at: string;
   is_owner: boolean;
   price_insight: PriceInsight | null;
+  inspection: Inspection | null;
+  featured_until: string | null;
 }
 
 /** Body for create (all required) and update (partial). */
@@ -236,7 +251,7 @@ export interface AuctionCreate {
 
 export type NotificationType =
   | "outbid" | "auction_won" | "auction_ended" | "offer_received" | "offer_updated"
-  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "test_drive" | "price_drop" | "dealer_review" | "system";
+  | "message" | "listing_approved" | "listing_rejected" | "dealer_update" | "dealer_invite" | "test_drive" | "price_drop" | "dealer_review" | "saved_search" | "listing_report" | "system";
 
 export interface AppNotification {
   id: number;
@@ -517,6 +532,8 @@ export interface DealerDashboard {
   top_listings: ListingCard[];
   /** New viewers per day for the last 30 days, oldest first. */
   views_daily: { date: string; views: number }[];
+  /** Live 30+ days, oldest first, with a tip each. */
+  stale_listings: { listing: ListingCard; days_listed: number; favorites: number; tip: string }[];
   rating_avg: number | null;
   rating_count: number;
 }
@@ -580,4 +597,31 @@ export interface TestDrive {
   is_seller: boolean;
   created_at: string;
   updated_at: string;
+}
+
+// ---------------------------------------------------------------- saved searches, reports
+export interface SavedSearch {
+  id: number;
+  name: string;
+  filters: Record<string, string | number | boolean>;
+  created_at: string;
+  last_alert_at: string | null;
+}
+
+export type ReportReason = "scam" | "wrong_details" | "sold" | "duplicate" | "offensive" | "other";
+export type ReportStatus = "open" | "resolved" | "dismissed";
+
+export interface AdminReportRow {
+  id: number;
+  listing_id: number;
+  listing_title: string;
+  listing_status: ListingStatus;
+  reporter_name: string;
+  reporter_email: string;
+  reason: ReportReason;
+  details: string;
+  status: ReportStatus;
+  resolution: string | null;
+  open_reports_on_listing: number;
+  created_at: string;
 }

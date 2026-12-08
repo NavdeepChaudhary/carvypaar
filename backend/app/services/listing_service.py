@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from collections.abc import Iterable, Sequence
 from typing import Any
 
 from fastapi import UploadFile
-from sqlalchemy import Select, func, or_, select, update
+from sqlalchemy import Select, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -28,8 +29,10 @@ from app.models import (
 )
 from app.schemas.common import Page
 from app.services.notification_service import notify
+from app.core.security import ensure_aware, utcnow
 from app.schemas.listing import (
     DealershipBrief,
+    InspectionRead,
     ImageRead,
     ListingCard,
     ListingCreate,
@@ -132,6 +135,8 @@ def to_card(listing: Listing, fav_ids: set[int] | None = None) -> ListingCard:
         is_favorite=listing.id in (fav_ids or set()),
         auction_id=_auction_link(listing),
         dealership=dealership_brief(listing),
+        is_featured=is_featured(listing),
+        is_certified=listing.inspection is not None,
     )
 
 
@@ -164,12 +169,21 @@ def to_detail(db: Session, listing: Listing, viewer: User | None) -> ListingDeta
         updated_at=listing.updated_at,
         is_owner=is_owner(listing, viewer),
         price_insight=price_service.insight_for(listing),
+        inspection=InspectionRead.model_validate(listing.inspection) if listing.inspection else None,
+        featured_until=listing.featured_until if is_featured(listing) else None,
     )
 
 
 # ---------------------------------------------------------------- queries
 # Eager loads for anything rendered as a card (avoids one query per car per relationship).
-CARD_LOADS = (selectinload(Listing.images), selectinload(Listing.auction), selectinload(Listing.dealership))
+CARD_LOADS = (
+    selectinload(Listing.images), selectinload(Listing.auction), selectinload(Listing.dealership),
+    selectinload(Listing.inspection),
+)
+
+
+def is_featured(listing: Listing) -> bool:
+    return listing.featured_until is not None and ensure_aware(listing.featured_until) > utcnow()
 
 _SORTS: dict[str, Sequence[Any]] = {
     "newest": (Listing.created_at.desc(),),
@@ -222,10 +236,42 @@ def _apply_filters(stmt: Select[Any], f: ListingFilters) -> Select[Any]:
         stmt = stmt.where(Listing.seller_id == f.seller_id)
     if f.dealership_id is not None:
         stmt = stmt.where(Listing.dealership_id == f.dealership_id)
+    if f.ids:
+        stmt = stmt.where(Listing.id.in_(f.id_list))
+    if f.certified_only:
+        stmt = stmt.where(Listing.inspection.has())
+    if f.featured_only:
+        stmt = stmt.where(Listing.featured_until > utcnow())
     if f.dealer_only or f.dealership_id is not None:
         # Only verified dealers: a suspended dealership's cars aren't shown as "dealer" cars.
         stmt = stmt.where(Listing.dealership.has(status=DealershipStatus.APPROVED))
     return stmt
+
+
+def _featured_first(f: ListingFilters) -> tuple[Any, ...]:
+    """With the default "newest" order, featured cars come first."""
+    if f.sort != "newest":
+        return ()
+    return (case((Listing.featured_until > utcnow(), 0), else_=1),)
+
+
+def similar_listings(db: Session, listing: Listing, viewer: User | None, limit: int = 6) -> list[ListingCard]:
+    """Live cars like this one: same body type or make, priced within ±30%, closest price first."""
+    price = listing.price
+    rows = list(db.scalars(
+        select(Listing)
+        .where(
+            Listing.status == ListingStatus.ACTIVE,
+            Listing.id != listing.id,
+            or_(Listing.body_type == listing.body_type, func.lower(Listing.make) == listing.make.lower()),
+            Listing.price.between(price * Decimal("0.7"), price * Decimal("1.3")),
+        )
+        .options(*CARD_LOADS)
+        .order_by(func.abs(Listing.price - price), Listing.id.desc())
+        .limit(limit)
+    ))
+    favs = favorite_ids(db, viewer, (r.id for r in rows))
+    return price_service.annotate_cards([to_card(r, favs) for r in rows], rows)
 
 
 def search_listings(db: Session, f: ListingFilters, viewer: User | None) -> Page[ListingCard]:
@@ -234,7 +280,7 @@ def search_listings(db: Session, f: ListingFilters, viewer: User | None) -> Page
     rows = list(
         db.scalars(
             base.options(*CARD_LOADS)
-            .order_by(*_SORTS[f.sort], Listing.id.desc())  # id tiebreaker keeps pages stable
+            .order_by(*_featured_first(f), *_SORTS[f.sort], Listing.id.desc())  # id tiebreaker keeps pages stable
             .offset((f.page - 1) * f.page_size)
             .limit(f.page_size)
         )
@@ -361,6 +407,10 @@ def create_listing(db: Session, seller: User, data: ListingCreate) -> Listing:
     listing = build_listing(seller, data)
     db.add(listing)
     db.commit()
+    if listing.status == ListingStatus.ACTIVE:
+        from app.services.engagement_service import alert_saved_searches  # local: it imports this module
+
+        alert_saved_searches(db, [listing])
     return get_listing(db, listing.id)  # type: ignore[return-value]
 
 

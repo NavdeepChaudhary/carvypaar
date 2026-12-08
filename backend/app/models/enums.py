@@ -89,6 +89,21 @@ class TestDriveStatus(StrEnum):
     CANCELLED = "cancelled"    # the buyer (or seller, after confirming) called it off
 
 
+class ReportReason(StrEnum):
+    SCAM = "scam"                    # asks for money upfront, fake seller...
+    WRONG_DETAILS = "wrong_details"  # year, km or photos don't match the car
+    SOLD = "sold"                    # already sold but still listed
+    DUPLICATE = "duplicate"
+    OFFENSIVE = "offensive"
+    OTHER = "other"
+
+
+class ReportStatus(StrEnum):
+    OPEN = "open"
+    RESOLVED = "resolved"    # an admin acted on it (e.g. removed or fixed the listing)
+    DISMISSED = "dismissed"  # nothing wrong found
+
+
 class NotificationType(StrEnum):
     OUTBID = "outbid"
     AUCTION_WON = "auction_won"
@@ -103,4 +118,6 @@ class NotificationType(StrEnum):
     TEST_DRIVE = "test_drive"          # requested / confirmed / declined / cancelled
     PRICE_DROP = "price_drop"          # a car you saved got cheaper
     DEALER_REVIEW = "dealer_review"    # a buyer reviewed your dealership
+    SAVED_SEARCH = "saved_search"      # a new car matches a search you saved
+    LISTING_REPORT = "listing_report"  # (admins) a user reported a listing
     SYSTEM = "system"

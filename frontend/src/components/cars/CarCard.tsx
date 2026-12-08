@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { BadgeCheck, Camera, Fuel, Gauge, MapPin, Settings2 } from "lucide-react";
+import { BadgeCheck, Camera, Fuel, Gauge, MapPin, Settings2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -54,6 +54,16 @@ export function CarCard({ car, index = 0, showStatus, onFavoriteChange, footer }
             {car.listing_type === "auction" && (
               <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-on-accent">
                 Auction
+              </span>
+            )}
+            {car.is_featured && (
+              <span className="flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                <Sparkles className="h-3 w-3 text-accent" aria-hidden /> Featured
+              </span>
+            )}
+            {car.is_certified && (
+              <span className="flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+                <ShieldCheck className="h-3 w-3" aria-hidden /> Certified
               </span>
             )}
           </div>

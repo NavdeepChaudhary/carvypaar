@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.enums import DealerRole, DealershipStatus
 from app.schemas.common import UtcDatetime
+from app.schemas.engagement import StaleListing
 from app.schemas.listing import DealershipBrief, ListingCard
 from app.schemas.user import clean_text, validate_phone
 
@@ -199,7 +200,8 @@ class DealerDashboard(BaseModel):
     sold_30d: int
     team_size: int
     top_listings: list[ListingCard]  # most viewed active cars
-    views_daily: list[DailyViews] = []  # new viewers per day, last 30 days, oldest first
+    views_daily: list[DailyViews] = []
+    stale_listings: list[StaleListing] = []  # live 30+ days, with a tip each  # new viewers per day, last 30 days, oldest first
     rating_avg: float | None = None
     rating_count: int = 0
 

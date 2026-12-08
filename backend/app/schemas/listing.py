@@ -123,6 +123,17 @@ class DealershipBrief(BaseModel):
     phone: str  # the public showroom phone (Call / WhatsApp buttons)
 
 
+class InspectionRead(BaseModel):
+    """A CarVypaar inspection: the car shows a "Certified" badge while one exists."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    score: int  # 0-100
+    checklist: dict[str, str]  # area -> good | fair | attention
+    notes: str
+    updated_at: UtcDatetime
+
+
 class ImageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -157,6 +168,8 @@ class ListingCard(BaseModel):
     estimated_price: Money | None = None  # AI estimate (fixed-price listings, when a model is trained)
     price_rating: PriceRating | None = None
     dealership: DealershipBrief | None = None  # set when an approved dealership lists it
+    is_featured: bool = False  # shown first in search while featured
+    is_certified: bool = False  # passed a CarVypaar inspection
 
 
 class ListingDetail(ListingCard):
@@ -169,6 +182,8 @@ class ListingDetail(ListingCard):
     updated_at: UtcDatetime
     is_owner: bool = False
     price_insight: PriceInsight | None = None
+    inspection: InspectionRead | None = None
+    featured_until: UtcDatetime | None = None
 
 
 class MakeModels(BaseModel):
@@ -203,6 +218,9 @@ class ListingFilters(BaseModel):
     seller_id: int | None = Field(default=None, ge=1)
     dealership_id: int | None = Field(default=None, ge=1)
     dealer_only: bool = False  # only cars from verified dealers
+    certified_only: bool = False  # only cars that passed a CarVypaar inspection
+    featured_only: bool = False
+    ids: str | None = Field(default=None, max_length=300, description="Comma-separated listing ids (recently viewed)")
     sort: SortOption = "newest"
     page: int = Field(default=1, ge=1, le=10_000)
     page_size: int = Field(default=12, ge=1, le=48)
@@ -212,6 +230,20 @@ class ListingFilters(BaseModel):
     def _blank_to_none(cls, v: Any) -> Any:
         v = _collapse_ws(v)
         return v or None
+
+    @field_validator("ids")
+    @classmethod
+    def _ids(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        parts = [p.strip() for p in v.split(",") if p.strip()]
+        if not all(p.isdigit() for p in parts) or len(parts) > 48:
+            raise ValueError("ids must be up to 48 comma-separated numbers")
+        return ",".join(parts)
+
+    @property
+    def id_list(self) -> list[int]:
+        return [int(p) for p in self.ids.split(",")] if self.ids else []
 
     @model_validator(mode="after")
     def _ranges(self) -> "ListingFilters":

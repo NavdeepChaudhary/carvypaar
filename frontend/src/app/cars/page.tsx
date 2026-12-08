@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CarFront, Search, SlidersHorizontal, X } from "lucide-react";
+import { AlertTriangle, BellPlus, CarFront, Search, SlidersHorizontal, X } from "lucide-react";
+import { toast } from "sonner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
@@ -23,13 +24,14 @@ import {
   type Option,
 } from "@/lib/constants";
 import { formatKm, formatNumber, formatPriceShort } from "@/lib/format";
+import { engagementApi } from "@/lib/engagement";
 import { listingsApi } from "@/lib/listings";
 import type { ListingCard, MakeModels, Page } from "@/lib/types";
 
 const PAGE_SIZE = 12;
 const FILTER_KEYS = [
   "q", "make", "model", "min_price", "max_price", "min_year", "max_year", "max_mileage",
-  "fuel_type", "transmission", "body_type", "condition", "location", "seller_id", "dealer_only",
+  "fuel_type", "transmission", "body_type", "condition", "location", "seller_id", "dealer_only", "certified_only",
 ];
 
 /** Human-readable chips for the active filters. */
@@ -48,6 +50,7 @@ function chipLabel(key: string, value: string): string {
     case "condition": return opt(CONDITION_OPTIONS);
     case "seller_id": return "This seller only";
     case "dealer_only": return "Verified dealers only";
+    case "certified_only": return "Certified only";
     default: return value;
   }
 }
@@ -56,7 +59,8 @@ function BrowseCars() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const { loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const [savingSearch, setSavingSearch] = useState(false);
 
   const values: FilterValues = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams]);
   const page = Math.max(1, Number(values.page) || 1);
@@ -120,6 +124,24 @@ function BrowseCars() {
   };
 
   const resetAll = () => router.replace(pathname, { scroll: false });
+
+  /** Save the current filters; the buyer is notified when a new matching car goes live. */
+  const saveSearch = async () => {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`${pathname}?${searchParams.toString()}`)}`);
+      return;
+    }
+    const filters = Object.fromEntries(FILTER_KEYS.filter((k) => k !== "seller_id" && values[k]).map((k) => [k, values[k]!]));
+    setSavingSearch(true);
+    try {
+      const saved = await engagementApi.saveSearch(filters);
+      toast.success(`Saved “${saved.name}”. We'll notify you when a new match goes live.`);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Couldn't save this search");
+    } finally {
+      setSavingSearch(false);
+    }
+  };
   const activeChips = FILTER_KEYS.filter((k) => values[k]);
 
   const filterPanel = (
@@ -188,6 +210,11 @@ function BrowseCars() {
             </li>
           ))}
         </ul>
+        {activeChips.some((k) => k !== "seller_id") && (
+          <Button variant="outline" size="sm" loading={savingSearch} onClick={saveSearch}>
+            <BellPlus className="h-4 w-4" aria-hidden /> Alert me about new matches
+          </Button>
+        )}
         <div className="w-full sm:w-56">
           <Select
             label="Sort by"

@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { CalendarClock, CarFront, Coins, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
+import { BellRing, CalendarClock, CarFront, Coins, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -12,6 +12,7 @@ import { MessagesTab } from "@/components/garage/MessagesTab";
 import { MyBidsTab } from "@/components/garage/MyBidsTab";
 import { MyListingsTab } from "@/components/garage/MyListingsTab";
 import { OffersTab } from "@/components/garage/OffersTab";
+import { SavedSearchesTab } from "@/components/garage/SavedSearchesTab";
 import { TestDrivesTab } from "@/components/garage/TestDrivesTab";
 import { WalletTab } from "@/components/garage/WalletTab";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -21,6 +22,7 @@ const TABS = [
   { id: "listings", label: "My listings", icon: CarFront },
   { id: "bids", label: "My bids", icon: Gavel },
   { id: "favorites", label: "Saved", icon: Heart },
+  { id: "alerts", label: "Search alerts", icon: BellRing },
   { id: "offers", label: "Offers", icon: HandCoins },
   { id: "test-drives", label: "Test drives", icon: CalendarClock },
   { id: "messages", label: "Messages", icon: MessageSquare },
@@ -83,6 +85,7 @@ function Garage() {
         {tab === "listings" && <MyListingsTab canSell={user.role !== "buyer"} />}
         {tab === "bids" && <MyBidsTab />}
         {tab === "favorites" && <FavoritesTab />}
+        {tab === "alerts" && <SavedSearchesTab />}
         {tab === "offers" && <OffersTab />}
         {tab === "test-drives" && <TestDrivesTab />}
         {tab === "messages" && <MessagesTab meId={user.id} />}

@@ -40,6 +40,10 @@ const car = {
   is_owner: false,
   price_insight: null,
   dealership: null,
+  is_featured: false,
+  is_certified: false,
+  inspection: null,
+  featured_until: null,
 } as ListingDetail;
 
 describe("seo", () => {

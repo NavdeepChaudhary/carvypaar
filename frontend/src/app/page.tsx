@@ -14,6 +14,7 @@ import Link from "next/link";
 
 import { Hero } from "@/components/Hero";
 import { LiveAuctionsStrip } from "@/components/home/LiveAuctionsStrip";
+import { RecentlyViewed } from "@/components/home/RecentlyViewed";
 import { LiveStats } from "@/components/home/LiveStats";
 import { TopPicks } from "@/components/home/TopPicks";
 
@@ -152,6 +153,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <RecentlyViewed />
       <TopPicks />
       <LiveAuctionsStrip />
 

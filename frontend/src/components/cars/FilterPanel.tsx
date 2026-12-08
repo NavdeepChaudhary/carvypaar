@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { Input } from "@/components/ui/Input";
@@ -61,6 +61,12 @@ export function FilterPanel({ values, makes, onChange, onReset }: FilterPanelPro
           onChange={(e) => onChange({ dealer_only: e.target.checked ? "true" : undefined })} />
         <BadgeCheck className="h-4 w-4 text-ink" aria-hidden />
         Verified dealers only
+      </label>
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-elevated/60 p-3 text-sm font-semibold transition-colors hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent/10">
+        <input type="checkbox" className="h-4 w-4 accent-accent" checked={values.certified_only === "true"}
+          onChange={(e) => onChange({ certified_only: e.target.checked ? "true" : undefined })} />
+        <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden />
+        CarVypaar Certified only
       </label>
 
       <Select

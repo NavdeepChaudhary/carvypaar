@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { CertifyModal } from "@/components/admin/CertifyModal";
 import { CarImage } from "@/components/cars/CarImage";
 import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Input";
@@ -112,6 +113,7 @@ export function AdminDashboard() {
   const [reason, setReason] = useState("");
   const [removing, setRemoving] = useState<AdminListingRow | null>(null);
   const [deletingUser, setDeletingUser] = useState<AdminUserRow | null>(null);
+  const [certifying, setCertifying] = useState<AdminListingRow["listing"] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadTotals = useCallback(async () => {
@@ -255,6 +257,10 @@ export function AdminDashboard() {
                           <button type="button" disabled={busy === key} className={clsx(ACTION, "bg-red-600 hover:bg-red-500")}
                             onClick={() => { setRejecting(row); setReason(""); }}>Reject</button>
                         )}
+                        {l.status === "active" && (
+                          <button type="button" disabled={busy === key} className={clsx(ACTION, "bg-teal-600 hover:bg-teal-500")}
+                            onClick={() => setCertifying(l)}>{l.is_certified ? "Certified ✓" : "Certify"}</button>
+                        )}
                         <button type="button" disabled={busy === key} className={clsx(ACTION, "bg-slate-500 hover:bg-slate-400")}
                           onClick={() => setRemoving(row)}>Delete</button>
                       </div>
@@ -367,6 +373,8 @@ export function AdminDashboard() {
           </div>
         </form>
       </Modal>
+
+      <CertifyModal car={certifying} onClose={() => setCertifying(null)} onDone={() => { void loadListings(); }} />
 
       <Modal open={!!removing} onClose={() => setRemoving(null)} title="Delete this car permanently?"
         description={removing ? <>“{removing.listing.title}”, its photos, offers and messages will be deleted. This can&apos;t be undone.</> : undefined}>

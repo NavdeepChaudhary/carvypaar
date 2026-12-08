@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CarFront, Eye, HandCoins, Heart, PackageCheck, Star, Users } from "lucide-react";
+import { ArrowRight, CarFront, Clock, Download, Eye, HandCoins, Heart, PackageCheck, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiError } from "@/lib/api";
 import { dealersApi } from "@/lib/dealers";
+import { downloadLeadsCsv } from "@/lib/engagement";
 import { formatNumber } from "@/lib/format";
 import type { DealerDashboard } from "@/lib/types";
 
@@ -28,6 +29,18 @@ export function DealerOverview({ onGo }: { onGo: (tab: "cars" | "import" | "team
   const [data, setData] = useState<DealerDashboard | null>(null);
   const [privateCount, setPrivateCount] = useState(0);
   const [moving, setMoving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const exportLeads = async () => {
+    setExporting(true);
+    try {
+      await downloadLeadsCsv();
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Couldn't download your leads");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const load = () => {
     dealersApi.dashboard().then(setData).catch((e) => toast.error(e instanceof ApiError ? e.message : "Couldn't load your dashboard"));
@@ -110,6 +123,35 @@ export function DealerOverview({ onGo }: { onGo: (tab: "cars" | "import" | "team
             Reply to {data.offers_pending} offer{data.offers_pending === 1 ? "" : "s"} →
           </Link>
         )}
+      </div>
+
+      {data.stale_listings.length > 0 && (
+        <section className="space-y-3" aria-labelledby="stale-title">
+          <h2 id="stale-title" className="flex items-center gap-2 font-display text-xl font-bold">
+            <Clock className="h-5 w-5 text-ink" aria-hidden /> Not sold after a month
+          </h2>
+          <ul className="glass divide-y divide-line rounded-2xl">
+            {data.stale_listings.map((s) => (
+              <li key={s.listing.id} className="flex flex-wrap items-center gap-4 p-4">
+                <div className="min-w-0 flex-1">
+                  <Link href={`/cars/${s.listing.id}`} className="font-semibold hover:text-ink">{s.listing.title}</Link>
+                  <p className="text-xs text-muted">
+                    Listed {s.days_listed} days ago · {formatNumber(s.listing.views_count)} views · {s.favorites} saved
+                  </p>
+                  <p className="mt-1 text-sm">💡 {s.tip}</p>
+                </div>
+                <Link href={`/cars/${s.listing.id}/edit`} className="flex h-9 items-center rounded-lg border border-line px-3 text-xs font-semibold hover:border-accent hover:text-ink">Edit price or photos</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+        <p className="text-sm">Download every offer, buyer message and test drive as a spreadsheet.</p>
+        <Button size="sm" variant="outline" loading={exporting} onClick={exportLeads}>
+          <Download className="h-4 w-4" aria-hidden /> Export leads (CSV)
+        </Button>
       </div>
 
       <section className="space-y-4">

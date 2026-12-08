@@ -8,6 +8,8 @@ import {
   CalendarClock,
   Car,
   Eye,
+  Flag,
+  Sparkles,
   Heart,
   HandCoins,
   MapPin,
@@ -20,6 +22,7 @@ import {
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { FavoriteButton } from "@/components/cars/FavoriteButton";
 import { Gallery } from "@/components/cars/Gallery";
@@ -27,7 +30,11 @@ import { Spin360 } from "@/components/cars/Spin360";
 import { PriceBadge } from "@/components/price/PriceBadge";
 import { PriceInsightPanel } from "@/components/price/PriceInsightPanel";
 import { CarDetails } from "@/components/cars/SpecGrid";
+import { CertifiedPanel } from "@/components/cars/CertifiedPanel";
 import { CompareButton } from "@/components/cars/CompareButton";
+import { ReportModal } from "@/components/cars/ReportModal";
+import { ShareButton } from "@/components/cars/ShareButton";
+import { SimilarCars } from "@/components/cars/SimilarCars";
 import { EmiCalculator } from "@/components/cars/EmiCalculator";
 import { ContactSellerModal, MakeOfferModal } from "@/components/cars/ListingActionsModals";
 import { TestDriveModal } from "@/components/cars/TestDriveModal";
@@ -41,6 +48,7 @@ import {
   STATUS_STYLES,
 } from "@/lib/constants";
 import { formatNumber, formatPrice, timeAgo } from "@/lib/format";
+import { engagementApi, rememberViewed } from "@/lib/engagement";
 import { listingsApi } from "@/lib/listings";
 import { phoneDigits, whatsappLink } from "@/lib/testDrives";
 import type { ListingDetail } from "@/lib/types";
@@ -70,6 +78,8 @@ export default function CarDetailPage() {
   const [offerOpen, setOfferOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [testDriveOpen, setTestDriveOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [featuring, setFeaturing] = useState(false);
   const [view, setView] = useState<"photos" | "spin">("photos");
 
   useEffect(() => {
@@ -82,6 +92,7 @@ export default function CarDetailPage() {
       .get(id)
       .then((loaded) => {
         setCar(loaded);
+        if (loaded.status === "active") rememberViewed(loaded.id); // for "Recently viewed" on the homepage
         // Opening the page counts as a view once per device; the API ignores repeats.
         listingsApi
           .recordView(id)
@@ -115,6 +126,21 @@ export default function CarDetailPage() {
     );
   }
   if (!car) return <DetailSkeleton />;
+
+  // Verified dealers feature their own cars; admins can feature any live car.
+  const canFeature = car.status === "active" && ((car.is_owner && !!car.dealership) || user?.role === "admin");
+  const toggleFeatured = async () => {
+    setFeaturing(true);
+    try {
+      const updated = car.is_featured ? await engagementApi.unfeature(car.id) : await engagementApi.feature(car.id, 7);
+      setCar(updated);
+      toast.success(updated.is_featured ? "Featured for 7 days: it now shows first in search" : "No longer featured");
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Couldn't update featuring");
+    } finally {
+      setFeaturing(false);
+    }
+  };
 
   const requireLogin = (open: () => void) => () => {
     if (!user) router.push(`/login?next=${encodeURIComponent(pathname)}`);
@@ -191,6 +217,16 @@ export default function CarDetailPage() {
               <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" aria-hidden /> {formatNumber(car.views_count)} views</span>
               <span className="flex items-center gap-1"><Heart className="h-3.5 w-3.5" aria-hidden /> {formatNumber(car.favorites_count)} saved</span>
               <span>Listed {timeAgo(car.created_at)}</span>
+              {car.is_featured && <span className="flex items-center gap-1 font-semibold text-ink"><Sparkles className="h-3.5 w-3.5" aria-hidden /> Featured</span>}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <ShareButton title={car.title} text={`${car.year} ${car.make} ${car.model} for ${formatPrice(car.price)} on CarVypaar`} />
+              {canFeature && (
+                <Button size="sm" variant="outline" loading={featuring} onClick={toggleFeatured}>
+                  <Sparkles className="h-4 w-4" aria-hidden /> {car.is_featured ? "Stop featuring" : "Feature for 7 days"}
+                </Button>
+              )}
             </div>
 
             <div className="mt-6 space-y-3">
@@ -234,6 +270,8 @@ export default function CarDetailPage() {
           </motion.div>
 
           {car.price_insight && <PriceInsightPanel insight={car.price_insight} askingPrice={car.price} />}
+
+          {car.inspection && <CertifiedPanel inspection={car.inspection} />}
 
           {car.listing_type === "sale" && car.status === "active" && <EmiCalculator price={car.price} />}
 
@@ -286,9 +324,19 @@ export default function CarDetailPage() {
         </aside>
       </div>
 
+      {!car.is_owner && (
+        <button type="button" onClick={requireLogin(() => setReportOpen(true))}
+          className="mt-8 flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink">
+          <Flag className="h-3.5 w-3.5" aria-hidden /> Report this listing
+        </button>
+      )}
+
+      <SimilarCars listingId={car.id} />
+
       <MakeOfferModal car={car} open={offerOpen} onClose={() => setOfferOpen(false)} />
       <ContactSellerModal car={car} open={contactOpen} onClose={() => setContactOpen(false)} />
       <TestDriveModal car={car} open={testDriveOpen} onClose={() => setTestDriveOpen(false)} />
+      <ReportModal listingId={car.id} open={reportOpen} onClose={() => setReportOpen(false)} />
     </div>
   );
 }

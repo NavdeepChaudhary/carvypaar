@@ -26,6 +26,7 @@ from app.models.enums import BodyType, CarCondition, FuelType, ListingStatus, Li
 if TYPE_CHECKING:
     from app.models.auction import Auction
     from app.models.dealer import Dealership
+    from app.models.engagement import ListingInspection
     from app.models.interaction import Message, Offer
     from app.models.user import User
 
@@ -71,11 +72,16 @@ class Listing(TimestampMixin, Base):
         index=True,
     )
     views_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # "Featured" until this time: shown first in search results and on the homepage.
+    featured_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     # Why an admin rejected it (shown to the seller and on the admin dashboard); cleared on approval.
     rejection_reason: Mapped[str | None] = mapped_column(String(500))
 
     seller: Mapped[User] = relationship(back_populates="listings")
     dealership: Mapped[Dealership | None] = relationship(back_populates="listings")
+    inspection: Mapped[ListingInspection | None] = relationship(
+        back_populates="listing", cascade="all, delete-orphan", passive_deletes=True, uselist=False
+    )
     images: Mapped[list[ListingImage]] = relationship(
         back_populates="listing", cascade="all, delete-orphan", order_by="ListingImage.position"
     )

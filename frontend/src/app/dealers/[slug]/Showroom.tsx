@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { CarCard, CarCardSkeleton } from "@/components/cars/CarCard";
+import { ShareButton } from "@/components/cars/ShareButton";
 import { DealerLogo } from "@/components/dealers/DealerLogo";
 import { DealerReviews, Stars } from "@/components/dealers/DealerReviews";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -76,7 +77,10 @@ export default function Showroom() {
         <div className="flex flex-col gap-5 sm:flex-row">
           <DealerLogo dealer={dealer} className="h-24 w-24 text-3xl" />
           <div className="min-w-0 space-y-2">
-            <h1 className="font-display text-3xl font-extrabold">{dealer.name}</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-display text-3xl font-extrabold">{dealer.name}</h1>
+              <ShareButton title={dealer.name} text={`${dealer.name}, ${dealer.city}: verified car dealer on CarVypaar`} />
+            </div>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="flex items-center gap-1 font-semibold text-ink"><BadgeCheck className="h-4 w-4" aria-hidden /> Verified dealer</span>
               <span className="text-muted">On CarVypaar since {since}</span>

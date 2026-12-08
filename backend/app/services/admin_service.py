@@ -37,7 +37,7 @@ from app.schemas.admin import (
 )
 from app.schemas.common import Page
 from app.schemas.user import UserRead
-from app.services import auction_service, listing_service
+from app.services import auction_service, engagement_service, listing_service
 from app.services.auth_service import revoke_all_user_tokens
 from app.services.listing_service import ListingError, _like
 from app.services.loyalty_service import points_to_rupees
@@ -182,6 +182,7 @@ def approve(db: Session, listing_id: int) -> Listing:
     notify(db, listing.seller_id, NotificationType.LISTING_APPROVED, title=f"Your {listing.year} {listing.make} {listing.model} is live!",
            body="Your listing passed review and buyers can now see it.", link=f"/cars/{listing.id}", data={"listing_id": listing.id})
     db.commit()
+    engagement_service.alert_saved_searches(db, [listing])
     return _get_listing(db, listing_id)
 
 

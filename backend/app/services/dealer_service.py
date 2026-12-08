@@ -27,7 +27,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
-from app.core.security import utcnow
+from app.core.security import ensure_aware, utcnow
 from app.models import (
     DealerReview,
     Dealership,
@@ -68,6 +68,7 @@ from app.schemas.dealer import (
     ReviewRead,
     TeamRead,
 )
+from app.schemas.engagement import StaleListing
 from app.schemas.listing import DealershipBrief, ListingCreate
 from app.services import listing_service, price_service
 from app.services.images import OUTPUT_EXTENSION, process_upload
@@ -455,6 +456,7 @@ def dashboard(db: Session, user: User) -> DealerDashboard:
              for i in range(30)]
     rating = _counts(db, [d.id])[d.id]
     return DealerDashboard(
+        stale_listings=stale_listings(db, d),
         views_daily=daily,
         rating_avg=rating["rating_avg"],
         rating_count=rating["rating_count"],
@@ -583,6 +585,9 @@ def import_csv(db: Session, user: User, upload: UploadFile, *, dry_run: bool) ->
     listings = [listing_service.build_listing(user, data) for data in valid]
     db.add_all(listings)
     db.commit()
+    from app.services.engagement_service import alert_saved_searches
+
+    alert_saved_searches(db, listings)
     return ImportResult(created=len(listings), created_ids=[x.id for x in listings], errors=errors)
 
 
@@ -791,3 +796,79 @@ def reply_to_review(db: Session, slug: str, user: User, review_id: int, reply: s
     db.commit()
     db.refresh(review)
     return _review_read(review, user)
+
+
+# ---------------------------------------------------------------- slow-moving stock
+STALE_AFTER_DAYS = 30
+
+
+def stale_listings(db: Session, d: Dealership, limit: int = 5) -> list[StaleListing]:
+    """Live cars that haven't sold after a month, oldest first, each with a tip."""
+    cutoff = utcnow() - timedelta(days=STALE_AFTER_DAYS)
+    rows = list(db.scalars(
+        select(Listing)
+        .where(Listing.dealership_id == d.id, Listing.status == ListingStatus.ACTIVE, Listing.created_at <= cutoff)
+        .options(*CARD_LOADS)
+        .order_by(Listing.created_at.asc(), Listing.id.asc())
+        .limit(limit)
+    ))
+    if not rows:
+        return []
+    favs = dict(db.execute(
+        select(Favorite.listing_id, func.count()).where(Favorite.listing_id.in_([r.id for r in rows]))
+        .group_by(Favorite.listing_id)
+    ).all())
+    cards = price_service.annotate_cards([listing_service.to_card(r) for r in rows], rows)
+    out = []
+    for card, r in zip(cards, rows, strict=True):
+        days = (utcnow() - ensure_aware(r.created_at)).days
+        saved = favs.get(r.id, 0)
+        if card.image_count < 3:
+            tip = "Add more photos: cars with 5+ photos get far more views."
+        elif card.price_rating == "overpriced":
+            tip = "Our AI thinks it's priced high. A small price cut alerts everyone who saved it."
+        elif saved >= 3:
+            tip = f"{saved} buyers saved it. A price drop notifies all of them right away."
+        elif r.views_count < 30:
+            tip = "Few buyers are finding it. Feature it, or try a live auction."
+        else:
+            tip = "People look but don't buy. Try a small price cut or a live auction."
+        out.append(StaleListing(listing=card, days_listed=days, favorites=saved, tip=tip))
+    return out
+
+
+# ---------------------------------------------------------------- leads export
+def leads_csv(db: Session, user: User) -> str:
+    """Every offer, buyer message and test drive on the dealership's cars, as CSV."""
+    d = approved_dealership(user)
+    cars = select(Listing.id).where(Listing.dealership_id == d.id)
+    team = {m.user_id for m in d.members}
+    rows: list[tuple] = []
+    for o in db.scalars(select(Offer).where(Offer.listing_id.in_(cars))
+                        .options(selectinload(Offer.listing), selectinload(Offer.buyer))):
+        rows.append((o.created_at, "Offer", o.listing.title, o.buyer.full_name, "",
+                     f"{float(o.amount):.0f}", o.status.value, o.message or ""))
+    seen: set[tuple[int, int]] = set()
+    for m in db.scalars(select(Message).where(Message.listing_id.in_(cars), Message.sender_id.not_in(team))
+                        .options(selectinload(Message.listing), selectinload(Message.sender))
+                        .order_by(Message.created_at.asc())):
+        key = (m.listing_id, m.sender_id)  # one row per buyer per car: their first message
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append((m.created_at, "Message", m.listing.title, m.sender.full_name, "", "", "", m.body))
+    for t in db.scalars(select(TestDrive).where(TestDrive.listing_id.in_(cars))
+                        .options(selectinload(TestDrive.listing), selectinload(TestDrive.buyer))):
+        when = ensure_aware(t.scheduled_at).strftime("%Y-%m-%d %H:%M UTC")
+        rows.append((t.created_at, "Test drive", t.listing.title, t.buyer.full_name, t.phone, "",
+                     t.status.value, f"For {when}. {t.note or ''}".strip()))
+    rows.sort(key=lambda r: ensure_aware(r[0]), reverse=True)
+
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Date (UTC)", "Type", "Car", "Buyer", "Phone", "Offer (₹)", "Status", "Details"])
+    for r in rows:
+        # Spreadsheet apps run cells starting with = + - @ as formulas; neutralise buyer-written text.
+        safe = [("'" + c) if isinstance(c, str) and c[:1] in ("=", "+", "-", "@") else c for c in r[1:]]
+        w.writerow([ensure_aware(r[0]).strftime("%Y-%m-%d %H:%M"), *safe])
+    return buf.getvalue()
