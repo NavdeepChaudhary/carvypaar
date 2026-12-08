@@ -36,12 +36,14 @@ services:
         sync: false
       - key: WEB_CONCURRENCY
         value: "1"               # free instances have 512 MB RAM
+      - key: GOOGLE_CLIENT_ID
+        sync: false              # website sign-in: Google Cloud -> Credentials -> OAuth client ID (Web application)
       - key: CLERK_PUBLISHABLE_KEY
-        sync: false              # Clerk dashboard -> API keys (same key as the website's)
+        sync: false              # mobile app sign-in: Clerk dashboard -> API keys
       - key: CLERK_SECRET_KEY
-        sync: false              # Clerk dashboard -> API keys
+        sync: false              # mobile app sign-in: Clerk dashboard -> API keys
       - key: ADMIN_EMAILS
-        sync: false              # comma-separated; these Clerk-verified emails become admins on sign-in
+        sync: false              # comma-separated; these (Google/Clerk-verified) emails become admins on sign-in
       # First admin account (free plan has no shell). Then sign up on the site with Clerk
       # using this same email: the accounts are linked and you're signed in as admin.
       - key: BOOTSTRAP_ADMIN_EMAIL

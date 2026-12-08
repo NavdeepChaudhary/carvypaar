@@ -8,6 +8,16 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.schemas.user import UserRead, validate_password_strength, validate_phone
 
 
+class GoogleAuthRequest(BaseModel):
+    """The ID token ("credential") Google Identity Services gives the browser."""
+
+    credential: str = Field(min_length=20, max_length=8192)
+
+
+class AuthProviders(BaseModel):
+    google_client_id: str | None
+
+
 class RegisterRequest(BaseModel):
     """Used by `python -m app.cli create-admin`; people sign up through Clerk."""
 

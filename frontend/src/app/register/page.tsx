@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 
 import { AuthCard } from "@/components/AuthCard";
-import { ClerkAuthForm } from "@/components/auth/ClerkAuthForm";
+import { GoogleAuthForm } from "@/components/auth/GoogleAuthForm";
 
 export default function RegisterPage() {
   return (
@@ -13,7 +13,7 @@ export default function RegisterPage() {
       subtitle="Buy, sell and bid on the cars you love. Want to sell? Switch to a seller account any time from the Sell page."
     >
       <Suspense fallback={null}>
-        <ClerkAuthForm mode="sign-up" />
+        <GoogleAuthForm mode="sign-up" />
       </Suspense>
     </AuthCard>
   );

@@ -74,7 +74,8 @@ def test_inactive_user_cannot_sign_in(client, register_user, db_session):
 
 
 def test_old_password_endpoints_are_gone(client):
-    for path in ("/api/auth/login", "/api/auth/register", "/api/auth/google"):
+    # The website signs in with Google (test_google_auth.py); there is no password sign-in.
+    for path in ("/api/auth/login", "/api/auth/register"):
         assert client.post(path, json={}).status_code in (404, 405)
 
 

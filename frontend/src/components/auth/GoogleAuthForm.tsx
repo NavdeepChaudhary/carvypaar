@@ -1,0 +1,69 @@
+"use client";
+
+import { ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useAuth } from "@/context/AuthContext";
+import { DEMO_MESSAGE, STATIC_DEMO } from "@/lib/api";
+import { navigateAfterAuth, safeNext } from "@/lib/navigation";
+
+import { GoogleSignInButton } from "./GoogleSignInButton";
+
+type Mode = "sign-in" | "sign-up";
+
+/** "Continue with Google": the only way to sign in or sign up on the website. Sends the person
+ *  on to `?next=` (default: their profile) once their CarVypaar session is open. */
+export function GoogleAuthForm({ mode }: { mode: Mode }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
+  const here = mode === "sign-in" ? "/login" : "/register";
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (!loading && user) navigateAfterAuth(router, next, here);
+  }, [loading, user, next, here, router]);
+
+  if (STATIC_DEMO) {
+    return <p role="alert" className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-fg">{DEMO_MESSAGE}</p>;
+  }
+  if (loading || user) return <Skeleton className="h-40 rounded-2xl" aria-label="Loading sign-in" />;
+
+  const other = mode === "sign-in" ? "/register" : "/login";
+  return (
+    <div className="space-y-6">
+      {unavailable ? (
+        <p role="alert" className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-fg">
+          Google sign-in couldn&apos;t load. Check your connection (or turn off an ad blocker for this site) and reload the page.
+          If you opened this link inside another app, open it in Chrome or Safari instead.
+        </p>
+      ) : (
+        <GoogleSignInButton
+          context={mode === "sign-in" ? "signin" : "signup"}
+          onUnavailable={() => setUnavailable(true)}
+          onSignedIn={(u) => {
+            toast.success(`Welcome${mode === "sign-in" ? " back" : ""}, ${u.full_name.split(" ")[0]}!`);
+            navigateAfterAuth(router, next, here);
+          }}
+        />
+      )}
+      <p className="flex items-start gap-2 text-xs text-muted">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden />
+        {mode === "sign-in"
+          ? "We use your Google account to sign you in. No new password to remember."
+          : "Your CarVypaar account is created with your Google account. We never see your Google password."}
+      </p>
+      <p className="text-sm text-muted">
+        {mode === "sign-in" ? "New to CarVypaar? " : "Already have an account? "}
+        <Link href={`${other}?next=${encodeURIComponent(next)}`} className="font-semibold text-ink hover:underline">
+          {mode === "sign-in" ? "Create an account" : "Sign in"}
+        </Link>
+        {" "}(it&apos;s the same Google button).
+      </p>
+    </div>
+  );
+}

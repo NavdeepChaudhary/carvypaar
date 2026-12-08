@@ -1,6 +1,5 @@
 "use client";
 
-import { useClerk } from "@clerk/nextjs";
 import { motion } from "framer-motion";
 import { CalendarDays, KeyRound, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -12,7 +11,6 @@ import { Input, TextArea } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
-import { CLERK_ENABLED } from "@/lib/clerk";
 import type { User } from "@/lib/types";
 import { phoneError } from "@/lib/validation";
 
@@ -135,9 +133,8 @@ function EditProfileForm({ user }: { user: User }) {
   );
 }
 
-/** Email, password, Google and two-step sign-in are managed in Clerk's account panel. */
-function SignInSecurityCard() {
-  const { openUserProfile } = useClerk();
+/** Sign-in is with Google: security settings (password, two-step) live in the Google account. */
+function SignInSecurityCard({ email }: { email: string }) {
   return (
     <motion.section
       initial={{ opacity: 0, y: 16 }}
@@ -147,11 +144,15 @@ function SignInSecurityCard() {
     >
       <div>
         <h2 className="font-display text-lg font-bold uppercase tracking-wide">Sign-in &amp; security</h2>
-        <p className="mt-1 text-sm text-muted">Change your email or password, connect Google, or turn on two-step sign-in.</p>
+        <p className="mt-1 text-sm text-muted">
+          You sign in with your Google account <span className="font-semibold text-fg">{email}</span>. Your password and
+          two-step sign-in are managed by Google.
+        </p>
       </div>
-      <Button type="button" variant="outline" onClick={() => openUserProfile()}>
-        <KeyRound className="h-4 w-4" aria-hidden /> Manage sign-in
-      </Button>
+      <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line px-5 text-sm font-semibold hover:border-accent hover:text-ink">
+        <KeyRound className="h-4 w-4" aria-hidden /> Google security settings
+      </a>
     </motion.section>
   );
 }
@@ -172,7 +173,7 @@ export default function ProfilePage() {
       <div className="space-y-6 lg:col-span-2">
         {/* key resets the form when the saved profile changes */}
         <EditProfileForm key={user.id} user={user} />
-        {CLERK_ENABLED && <SignInSecurityCard />}
+        <SignInSecurityCard email={user.email} />
       </div>
     </div>
   );

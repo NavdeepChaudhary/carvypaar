@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # --- Sign-in (Clerk) ---
     # From the Clerk dashboard -> API keys. The publishable key is public (it names the Clerk
     # instance whose tokens we accept); the secret key reads users' verified emails.
+    # Google sign-in (the website): the OAuth "Web application" client ID from Google Cloud.
+    # Not a secret. Without it the website's sign-in button is hidden.
+    GOOGLE_CLIENT_ID: str | None = None
+    # Clerk: still used by the mobile app's sign-in.
     CLERK_PUBLISHABLE_KEY: str | None = None
     CLERK_SECRET_KEY: str | None = None
     # Comma-separated emails that are made admins when they sign in (Clerk-verified emails only).

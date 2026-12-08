@@ -1,25 +1,26 @@
 "use client";
 
-import { useAuth as useClerkAuth } from "@clerk/nextjs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ApiError, apiFetch, onSessionChange, refreshSession, setAccessToken } from "@/lib/api";
 import { disablePush } from "@/lib/push";
-import { CLERK_ENABLED } from "@/lib/clerk";
 import type { AuthResponse, ProfileUpdate, User } from "@/lib/types";
 
 /**
- * Sign-in is done by Clerk. Once Clerk says someone is signed in, we trade their Clerk
- * session token for a CarVypaar session (POST /api/auth/clerk), which the rest of the app
- * uses exactly as before: access token in memory, refresh token in an httpOnly cookie.
+ * The website signs in with Google: Google Identity Services gives the browser an ID token,
+ * which we trade for a CarVypaar session (POST /api/auth/google). The session is the usual
+ * one: access token in memory, refresh token in an httpOnly cookie. On page load we restore
+ * it from that cookie (POST /api/auth/refresh).
  */
 interface AuthContextValue {
   user: User | null;
   /** True until we know whether someone is signed in. */
   loading: boolean;
-  /** True while a Clerk sign-in is being turned into a CarVypaar session (can take a while if the server is waking). */
+  /** True while a Google sign-in is being turned into a CarVypaar session (can take a while if the server is waking). */
   signingIn: boolean;
+  /** Exchange a Google Identity Services credential (ID token) for a session. */
+  loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (data: ProfileUpdate) => Promise<User>;
   becomeSeller: () => Promise<User>;
@@ -32,97 +33,30 @@ type ApplySession = (session: AuthResponse | null) => void;
 
 /** How long sign-in keeps retrying while the API server wakes from sleep. */
 const WAKE_TIMEOUT_MS = 90_000;
-/** If Clerk hasn't loaded by then (slow network, blocked script), stop waiting and show "Sign in". */
-const CLERK_LOAD_TIMEOUT_MS = 8_000;
 
 /** Errors a sleeping or still-booting server gives: unreachable, or a gateway error. */
 function isWakingUp(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504);
 }
 
-/** Keeps the CarVypaar session in step with Clerk's. Rendered only when Clerk is configured. */
-function ClerkSessionSync({
-  applySession,
-  hasSession,
-  onSettled,
-  onClerkLoaded,
-  onSigningIn,
-  signOutRef,
-}: {
-  applySession: ApplySession;
-  hasSession: () => boolean;
-  onSettled: () => void;
-  onClerkLoaded: () => void;
-  onSigningIn: (busy: boolean) => void;
-  signOutRef: { current: (() => Promise<void>) | null };
-}) {
-  const { isLoaded, isSignedIn, userId, getToken, signOut } = useClerkAuth();
-  signOutRef.current = () => signOut();
-  // The Clerk user we already hold a CarVypaar session for, so re-renders don't repeat the exchange.
-  const exchangedFor = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (isLoaded) onClerkLoaded();
-  }, [isLoaded, onClerkLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-    let cancelled = false;
-    (async () => {
-      if (isSignedIn && hasSession() && exchangedFor.current === userId) {
-        onSettled(); // already signed in to CarVypaar as this person
-        return;
+/** Retry `run` while the free API server wakes from sleep (it answers 502/503/504 or drops the
+ *  connection for up to about a minute), showing one "waking up" toast meanwhile. */
+async function whileWaking<T>(run: () => Promise<T>): Promise<T> {
+  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+  let wakingToast: string | number | undefined;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await run();
+      } catch (err) {
+        if (!isWakingUp(err) || Date.now() > deadline) throw err;
+        wakingToast ??= toast.loading("Waking up the server… this can take up to a minute.");
+        await new Promise((r) => setTimeout(r, Math.min(2_000 * 2 ** attempt, 8_000)));
       }
-      if (isSignedIn) {
-        // The free API server sleeps when idle; while it boots (up to about a minute) its
-        // host answers 502/503/504 or drops the connection. Keep trying through that.
-        const deadline = Date.now() + WAKE_TIMEOUT_MS;
-        let wakingToast: string | number | undefined;
-        onSigningIn(true);
-        try {
-          for (let attempt = 0; ; attempt++) {
-            try {
-              // A fresh Clerk token each time: they only live about a minute.
-              const token = await getToken({ skipCache: attempt > 0 });
-              if (!token) throw new ApiError("Couldn't read your sign-in session", 401);
-              const session = await apiFetch<AuthResponse>("/api/auth/clerk", { method: "POST", body: { token }, auth: false });
-              if (!cancelled) {
-                exchangedFor.current = userId ?? null;
-                applySession(session);
-              }
-              break;
-            } catch (err) {
-              if (cancelled) return;
-              if (!isWakingUp(err) || Date.now() > deadline) throw err;
-              wakingToast ??= toast.loading("Waking up the server… this can take up to a minute.");
-              await new Promise((r) => setTimeout(r, Math.min(2_000 * 2 ** attempt, 8_000)));
-              if (cancelled) return;
-            }
-          }
-        } catch (err) {
-          if (cancelled) return;
-          applySession(null);
-          toast.error(err instanceof ApiError ? err.message : "Couldn't sign you in. Please try again.");
-        } finally {
-          if (wakingToast !== undefined) toast.dismiss(wakingToast);
-          if (!cancelled) onSigningIn(false);
-        }
-      } else if (hasSession()) {
-        // Signed out of Clerk (here or in another tab): end the CarVypaar session too.
-        exchangedFor.current = null;
-        await apiFetch<void>("/api/auth/logout", { method: "POST", auth: false }).catch(() => undefined);
-        if (!cancelled) applySession(null);
-      }
-      if (!cancelled) onSettled();
-    })();
-    return () => {
-      cancelled = true;
-      onSigningIn(false);
-    };
-    // userId: re-sync when a different person signs in.
-  }, [isLoaded, isSignedIn, userId, getToken, applySession, hasSession, onSettled, onSigningIn]);
-
-  return null;
+    }
+  } finally {
+    if (wakingToast !== undefined) toast.dismiss(wakingToast);
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -131,7 +65,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Absolute expiry time (ms). A new value on every session, so the timer below re-arms.
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const userRef = useRef<User | null>(null);
-  const clerkSignOut = useRef<(() => Promise<void>) | null>(null);
 
   const applySession = useCallback<ApplySession>((session) => {
     setAccessToken(session?.access_token ?? null);
@@ -139,21 +72,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session?.user ?? null);
     setExpiresAt(session ? Date.now() + session.expires_in * 1000 : null);
   }, []);
-  const hasSession = useCallback(() => userRef.current !== null, []);
-  const settle = useCallback(() => setLoading(false), []);
   const [signingIn, setSigningIn] = useState(false);
-  const clerkLoaded = useRef(false);
-  const markClerkLoaded = useCallback(() => {
-    clerkLoaded.current = true;
-  }, []);
 
-  // Never leave the navbar on a blank placeholder: if Clerk is slow or blocked, show "Sign in".
+  // Restore the session from the refresh cookie on page load (applies it via onSessionChange).
   useEffect(() => {
-    if (!CLERK_ENABLED) return;
-    const timer = window.setTimeout(() => {
-      if (!clerkLoaded.current) setLoading(false);
-    }, CLERK_LOAD_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
+    refreshSession().finally(() => setLoading(false));
   }, []);
 
   // Refresh a minute before the access token expires, so public pages (which
@@ -167,10 +90,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onSessionChange(applySession), [applySession]);
 
-  // Without Clerk (GitHub Pages preview) nobody can sign in: we're done loading at once.
-  useEffect(() => {
-    if (!CLERK_ENABLED) setLoading(false);
-  }, []);
+  const loginWithGoogle = useCallback(async (credential: string) => {
+    setSigningIn(true);
+    try {
+      const session = await whileWaking(() =>
+        apiFetch<AuthResponse>("/api/auth/google", { method: "POST", body: { credential }, auth: false }),
+      );
+      applySession(session);
+      return session.user;
+    } finally {
+      setSigningIn(false);
+    }
+  }, [applySession]);
 
   const logout = useCallback(async () => {
     // This browser stops getting the account's phone notifications (best effort, never blocks sign-out).
@@ -182,7 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       applySession(null);
     }
-    await clerkSignOut.current?.();
+    // Stop Google from signing this browser straight back in on its next visit.
+    (window as { google?: { accounts?: { id?: { disableAutoSelect?: () => void } } } }).google?.accounts?.id?.disableAutoSelect?.();
   }, [applySession]);
 
   const updateProfile = useCallback(async (data: ProfileUpdate) => {
@@ -208,22 +140,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signingIn, logout, updateProfile, becomeSeller, reloadUser }),
-    [user, loading, signingIn, logout, updateProfile, becomeSeller, reloadUser],
+    () => ({ user, loading, signingIn, loginWithGoogle, logout, updateProfile, becomeSeller, reloadUser }),
+    [user, loading, signingIn, loginWithGoogle, logout, updateProfile, becomeSeller, reloadUser],
   );
 
   return (
     <AuthContext.Provider value={value}>
-      {CLERK_ENABLED && (
-        <ClerkSessionSync
-          applySession={applySession}
-          hasSession={hasSession}
-          onSettled={settle}
-          onClerkLoaded={markClerkLoaded}
-          onSigningIn={setSigningIn}
-          signOutRef={clerkSignOut}
-        />
-      )}
       {children}
     </AuthContext.Provider>
   );

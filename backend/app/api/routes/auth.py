@@ -1,8 +1,9 @@
-"""/api/auth: Clerk sign-in exchange, refresh (rotating), logout.
+"""/api/auth: Google sign-in (website), Clerk sign-in (mobile app), refresh (rotating), logout.
 
-People sign up and sign in with Clerk (passwords, Google, email verification and resets
-all live there). The browser then trades its Clerk session token for a CarVypaar session
-at POST /api/auth/clerk, and everything else works with that session as before.
+The website signs in with Google: the browser gets an ID token from Google Identity Services
+and trades it for a CarVypaar session at POST /api/auth/google. The mobile app still trades a
+Clerk session token at POST /api/auth/clerk. Either way, everything after that uses the same
+CarVypaar session.
 
 Browsers get the refresh token as an httpOnly, SameSite=Lax cookie scoped to
 /api/auth, so JavaScript can never read it. The access token is returned in the
@@ -18,9 +19,9 @@ from app.core.config import settings
 from app.core.rate_limit import limiter
 from app.db.session import get_db
 from app.models import User
-from app.schemas.auth import ClerkAuthRequest, RefreshRequest, TokenResponse
+from app.schemas.auth import AuthProviders, ClerkAuthRequest, GoogleAuthRequest, RefreshRequest, TokenResponse
 from app.schemas.user import UserRead
-from app.services import auth_service, clerk_auth, loyalty_service
+from app.services import auth_service, clerk_auth, google_auth, loyalty_service
 from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -66,6 +67,28 @@ def _token_response(db: Session, user: User, request: Request, response: Respons
 def _http_error(exc: AuthError) -> HTTPException:
     headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
     return HTTPException(status_code=exc.status_code, detail=exc.message, headers=headers)
+
+
+@router.get("/providers", response_model=AuthProviders)
+def providers() -> AuthProviders:
+    """Which sign-in methods the website should offer (the Google client ID is public)."""
+    return AuthProviders(google_client_id=settings.GOOGLE_CLIENT_ID or None)
+
+
+@router.post("/google", response_model=TokenResponse)
+@limiter.limit("20/minute")
+def google_sign_in(
+    request: Request, response: Response, payload: GoogleAuthRequest, db: Session = Depends(get_db)
+) -> TokenResponse:
+    """Exchange a Google ID token for a CarVypaar session. Creates the account on first use,
+    or links an existing account with the same (Google-verified) email."""
+    try:
+        identity = google_auth.verify_google_credential(payload.credential)
+        user = google_auth.sign_in_with_google(db, identity)
+    except AuthError as exc:
+        raise _http_error(exc) from None
+    loyalty_service.ensure_welcome(db, user)  # first sign-in: welcome points (once per member)
+    return _token_response(db, user, request, response)
 
 
 @router.post("/clerk", response_model=TokenResponse)

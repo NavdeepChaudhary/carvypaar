@@ -50,7 +50,7 @@ export default function PrivacyPage() {
         <p>We do not sell your personal data. We share it only with services that help us run CarVypaar:</p>
         <List
           items={[
-            "Our sign-in provider (Clerk), which handles account sign-in, including Google sign-in.",
+            "Google, when you sign in with your Google account: Google tells us your name, email address and profile photo.",
             "Our hosting providers, which store the site, the database and uploaded photos.",
             "Authorities, when the law requires it.",
           ]}
