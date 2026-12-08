@@ -141,6 +141,9 @@ export interface Offer {
   amount: number;
   message: string | null;
   status: OfferStatus;
+  /** Loyalty points the buyer applied; CarVypaar pays the seller `points_discount` rupees. */
+  points_used: number;
+  points_discount: number;
   created_at: string;
   updated_at: string;
 }
@@ -177,6 +180,8 @@ export interface AuctionState {
   leading_bidder_id: number | null;
   winner_id: number | null;
   final_price: number | null;
+  /** Loyalty points the winner applied after winning. */
+  winner_points_used: number;
   server_time: string;
 }
 
@@ -360,6 +365,8 @@ export interface AdminSaleRow {
   sold_price: number;
   commission: number;
   seller_amount: number;
+  points_used: number;
+  points_discount: number;
   seller_name: string;
   buyer_id: number | null;
   buyer_name: string | null;
@@ -372,6 +379,9 @@ export interface AdminSales {
   cars_sold: number;
   gross: number;
   commission: number;
+  /** Total CarVypaar pays sellers for buyers' loyalty points, and commission after that. */
+  points_discount: number;
+  net_commission: number;
   items: AdminSaleRow[];
 }
 
@@ -381,6 +391,32 @@ export interface AdminAuctionRow {
   listing_title: string;
   seller_name: string;
   cover_image: string | null;
+}
+
+// ---------------------------------------------------------------- loyalty wallet
+export type LoyaltyKind = "welcome" | "hold" | "refund" | "redeem";
+
+export interface LoyaltyEntry {
+  id: number;
+  points: number; // + credit, - held or spent
+  kind: LoyaltyKind;
+  description: string;
+  listing_id: number | null;
+  offer_id: number | null;
+  auction_id: number | null;
+  created_at: string;
+}
+
+export interface Wallet {
+  balance: number;
+  rupee_value: number;
+  /** Points are used in whole steps of `step_points`, each worth `step_rupees` off a car. */
+  step_points: number;
+  step_rupees: number;
+  /** Points may cover at most `max_commission_share` of CarVypaar's `commission_pct` fee on a car (0 = no cap). */
+  commission_pct: number;
+  max_commission_share: number;
+  entries: LoyaltyEntry[];
 }
 
 // ---------------------------------------------------------------- dealers

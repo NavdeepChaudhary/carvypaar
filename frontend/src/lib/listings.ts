@@ -51,8 +51,8 @@ export const listingsApi = {
   mine: () => apiFetch<ListingCard[]>("/api/users/me/listings"),
   favorites: () => apiFetch<ListingCard[]>("/api/users/me/favorites"),
 
-  makeOffer: (id: number, amount: number, message?: string) =>
-    apiFetch<Offer>(`/api/listings/${id}/offers`, { method: "POST", body: { amount, message } }),
+  makeOffer: (id: number, amount: number, message?: string, points = 0) =>
+    apiFetch<Offer>(`/api/listings/${id}/offers`, { method: "POST", body: { amount, message, points } }),
   contactSeller: (id: number, body: string) =>
     apiFetch<Message>(`/api/listings/${id}/messages`, { method: "POST", body: { body } }),
 };

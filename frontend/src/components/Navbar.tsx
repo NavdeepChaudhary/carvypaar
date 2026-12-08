@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, Gauge, Gavel, LogOut, Menu, Plus, User as UserIcon, X } from "lucide-react";
+import { BadgeCheck, Gauge, Gavel, Loader2, LogOut, Menu, Plus, User as UserIcon, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
+import { WalletButton } from "./WalletButton";
 import { Skeleton } from "./ui/Skeleton";
 
 /** Primary navigation. */
@@ -37,7 +38,7 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 export function Navbar() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, signingIn, logout } = useAuth();
   const links = user?.role === "admin" ? [...NAV_LINKS, { href: "/admin", label: "Admin" }] : NAV_LINKS;
   const pathname = usePathname();
   const router = useRouter();
@@ -59,7 +60,15 @@ export function Navbar() {
     router.push("/");
   };
 
-  const authArea = loading ? (
+  const authArea = signingIn && !user ? (
+    <span
+      role="status"
+      className="flex h-10 items-center gap-2 whitespace-nowrap rounded-xl border border-line px-3 text-sm font-medium text-muted"
+    >
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      Signing in…
+    </span>
+  ) : loading ? (
     <Skeleton className="h-10 w-28 rounded-xl" />
   ) : user ? (
     <div className="flex items-center gap-2">
@@ -148,6 +157,7 @@ export function Navbar() {
           {/* One shared container so the bell (and its WebSocket) mounts exactly once. */}
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
+            <WalletButton />
             <NotificationBell />
             <div className="hidden xl:block">{authArea}</div>
             <div className="hidden sm:block">{sellButton}</div>
@@ -187,6 +197,9 @@ export function Navbar() {
                     {link.label}
                   </Link>
                 ))}
+                <div className="sm:hidden">
+                  <WalletButton variant="menu" />
+                </div>
                 <div className="neon-line my-3" />
                 <div className="flex flex-wrap items-center gap-3">
                   {authArea}

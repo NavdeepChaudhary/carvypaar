@@ -53,7 +53,7 @@ from app.schemas.auction import (
     Outcome,
 )
 from app.schemas.common import Page
-from app.services import listing_service
+from app.services import listing_service, loyalty_service
 from app.services.listing_service import ListingError, can_manage, is_admin
 from app.services.notification_service import notify
 
@@ -124,6 +124,7 @@ def to_state(a: Auction, now: datetime | None = None) -> AuctionState:
         leading_bidder_id=a.leading_bidder_id,
         winner_id=a.winner_id,
         final_price=a.final_price,
+        winner_points_used=a.winner_points_used or 0,
         server_time=now,
     )
 
@@ -210,9 +211,11 @@ def create_auction(db: Session, listing: Listing, data: AuctionCreate) -> Auctio
     # Pending fixed-price offers no longer apply; tell those buyers.
     for offer in db.scalars(select(Offer).where(Offer.listing_id == listing.id, Offer.status == OfferStatus.PENDING)):
         offer.status = OfferStatus.WITHDRAWN
+        loyalty_service.release_offer(db, offer, "closed because the car moved to an auction")
         notify(db, offer.buyer_id, NotificationType.OFFER_UPDATED,
                title=f"The {_car_name(listing)} moved to an auction",
-               body="Your offer was closed. You can bid in the auction instead.",
+               body="Your offer was closed. You can bid in the auction instead."
+                    + (" Your points are back in your wallet." if offer.points_used else ""),
                link=f"/cars/{listing.id}")
     db.commit()
     return get_auction(db, auction.id)  # type: ignore[return-value]

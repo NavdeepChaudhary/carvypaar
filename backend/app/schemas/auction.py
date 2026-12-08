@@ -76,6 +76,8 @@ class AuctionState(BaseModel):
     leading_bidder_id: int | None
     winner_id: int | None
     final_price: Money | None
+    # Loyalty points the winner applied after winning (CarVypaar pays the seller that discount).
+    winner_points_used: int = 0
     server_time: UtcDatetime  # lets clients correct countdowns for clock skew
 
 
@@ -107,3 +109,9 @@ class MyBid(BaseModel):
     listing: ListingCard
     my_max_bid: Money
     outcome: Outcome
+
+
+class AuctionPointsRedeem(BaseModel):
+    """Winner applies loyalty points to the car they won (whole steps of LOYALTY_STEP_POINTS)."""
+
+    points: int = Field(gt=0, le=100_000_000)

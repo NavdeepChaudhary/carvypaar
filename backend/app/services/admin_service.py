@@ -40,6 +40,7 @@ from app.schemas.user import UserRead
 from app.services import auction_service, listing_service
 from app.services.auth_service import revoke_all_user_tokens
 from app.services.listing_service import ListingError, _like
+from app.services.loyalty_service import points_to_rupees
 from app.services.notification_service import notify
 from app.services.storage import delete_quietly
 
@@ -293,11 +294,14 @@ def sales(db: Session, limit: int = 100) -> AdminSales:
     for l in sold:
         auction = l.auction
         buyer: User | None
+        points = 0
         if auction is not None and auction.winner_id is not None and auction.final_price is not None:
             via, price, buyer, when = "auction", Decimal(auction.final_price), auction.winner, auction.end_time
+            points = auction.winner_points_used or 0
         elif l.id in accepted:
             offer = accepted[l.id]
             via, price, buyer, when = "offer", Decimal(offer.amount), offer.buyer, offer.updated_at
+            points = offer.points_used or 0
         else:
             via, price, buyer, when = "direct", Decimal(l.price), None, l.updated_at
         commission = _money(price * pct / 100)
@@ -305,11 +309,15 @@ def sales(db: Session, limit: int = 100) -> AdminSales:
         rows.append(AdminSaleRow(
             listing_id=l.id, title=l.title, cover_image=l.images[0].url if l.images else None, sold_via=via,
             sold_price=_money(price), commission=commission, seller_amount=_money(price - commission),
+            points_used=points, points_discount=_money(points_to_rupees(points)),
             seller_name=l.seller.full_name, buyer_id=buyer.id if buyer else None,
             buyer_name=buyer.full_name if buyer else None, buyer_email=buyer.email if buyer else None, sold_at=when,
         ))
+    commission_total = _money(sum((r.commission for r in rows), Decimal(0)))
+    points_total = _money(sum((r.points_discount for r in rows), Decimal(0)))
     return AdminSales(commission_pct=float(pct), cars_sold=len(rows), gross=_money(gross),
-                      commission=_money(sum((r.commission for r in rows), Decimal(0))), items=rows[:limit])
+                      commission=commission_total, points_discount=points_total,
+                      net_commission=_money(commission_total - points_total), items=rows[:limit])
 
 
 # ---------------------------------------------------------------- auctions

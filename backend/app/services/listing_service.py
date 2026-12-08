@@ -20,6 +20,8 @@ from app.models import (
     ListingStatus,
     ListingType,
     ListingView,
+    Offer,
+    OfferStatus,
     User,
     UserRole,
 )
@@ -397,6 +399,11 @@ def delete_listing(db: Session, listing: Listing, actor: User | None = None) -> 
     if _open_auction(listing) and listing.auction.bid_count > 0 and not is_admin(actor):  # type: ignore[union-attr]
         raise ListingError("This car has live bids and can't be deleted", 409)
     keys = [img.storage_key for img in listing.images]
+    # Offers are deleted with the listing: return any loyalty points they were holding first.
+    from app.services import loyalty_service  # local import: loyalty_service imports this module
+
+    for offer in db.scalars(select(Offer).where(Offer.listing_id == listing.id, Offer.status == OfferStatus.PENDING)):
+        loyalty_service.release_offer(db, offer, "closed because the listing was removed")
     db.delete(listing)
     db.commit()
     for key in keys:  # remove files only after the DB commit succeeds

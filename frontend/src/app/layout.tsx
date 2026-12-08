@@ -37,6 +37,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
+  // iPhone "Add to Home Screen": open full-screen like an app, with the CarVypaar name.
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "black-translucent" },
 };
 
 /** Tells search engines who runs the site (shown in Google's knowledge panel). */

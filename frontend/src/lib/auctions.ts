@@ -23,6 +23,9 @@ export const auctionsApi = {
   create: (listingId: number, data: AuctionCreate) =>
     apiFetch<AuctionDetail>(`/api/listings/${listingId}/auction`, { method: "POST", body: data }),
   cancel: (id: number) => apiFetch<AuctionState>(`/api/auctions/${id}/cancel`, { method: "POST" }),
+  /** Winner applies loyalty points to the car they won. */
+  usePoints: (id: number, points: number) =>
+    apiFetch<AuctionState>(`/api/auctions/${id}/points`, { method: "POST", body: { points } }),
   mine: () => apiFetch<MyBid[]>("/api/users/me/bids"),
 };
 

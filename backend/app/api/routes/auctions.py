@@ -10,10 +10,20 @@ from app.api.deps import get_current_user, get_optional_user, require_roles
 from app.core.rate_limit import limiter
 from app.db.session import get_db
 from app.models import User, UserRole
-from app.schemas.auction import AuctionCard, AuctionCreate, AuctionDetail, AuctionState, BidCreate, BidRead, BidResult, MyBid
+from app.schemas.auction import (
+    AuctionCard,
+    AuctionCreate,
+    AuctionDetail,
+    AuctionPointsRedeem,
+    AuctionState,
+    BidCreate,
+    BidRead,
+    BidResult,
+    MyBid,
+)
 from app.schemas.common import Page
 from app.services import auction_service as svc
-from app.services import listing_service
+from app.services import listing_service, loyalty_service
 
 router = APIRouter(tags=["auctions"])
 require_seller = require_roles(UserRole.SELLER, UserRole.ADMIN)
@@ -83,6 +93,20 @@ def cancel_auction(auction_id: int, user: User = Depends(get_current_user), db: 
     if not listing_service.can_manage(auction.listing, user):
         raise svc.AuctionError("Only the seller can cancel this auction", 403)
     return svc.to_state(svc.cancel_auction(db, auction, user))
+
+
+@router.post("/auctions/{auction_id}/points", response_model=AuctionState)
+@limiter.limit("10/minute")
+def use_points_on_auction(
+    request: Request,
+    auction_id: int,
+    payload: AuctionPointsRedeem,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AuctionState:
+    """The winner applies loyalty points to the car they won. CarVypaar pays the seller that part."""
+    auction = svc.get_visible_auction(db, auction_id, user)
+    return svc.to_state(loyalty_service.redeem_for_auction(db, user, auction, payload.points))
 
 
 @router.get("/users/me/bids", response_model=list[MyBid])

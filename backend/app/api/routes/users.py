@@ -9,7 +9,8 @@ from app.db.session import get_db
 from app.models import User, UserRole
 from app.schemas.listing import ListingCard
 from app.schemas.user import PublicUser, UserRead, UserUpdate
-from app.services import listing_service
+from app.schemas.loyalty import WalletRead
+from app.services import listing_service, loyalty_service
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -17,6 +18,13 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.get("/me", response_model=UserRead)
 def read_me(user: User = Depends(get_current_user)) -> User:
     return user
+
+
+@router.get("/me/wallet", response_model=WalletRead)
+def my_wallet(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+    """Loyalty points: balance, its rupee value and recent entries. Points can only be used on a
+    car purchase (offers and won auctions); there is no withdrawal endpoint by design."""
+    return loyalty_service.wallet(db, user)
 
 
 @router.patch("/me", response_model=UserRead)

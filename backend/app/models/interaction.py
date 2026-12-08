@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, enum_column
@@ -25,6 +25,8 @@ class Offer(TimestampMixin, Base):
     buyer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     message: Mapped[str | None] = mapped_column(String(1000))
+    # Loyalty points held for this offer: spent if accepted, returned otherwise.
+    points_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     status: Mapped[OfferStatus] = mapped_column(
         enum_column(OfferStatus), default=OfferStatus.PENDING, server_default=OfferStatus.PENDING.value
     )

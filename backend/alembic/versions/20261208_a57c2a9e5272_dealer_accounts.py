@@ -1,7 +1,7 @@
 """dealer accounts: dealerships, their team members and invites; listings.dealership_id
 
 Revision ID: a57c2a9e5272
-Revises: 3f9c2b7e1a40
+Revises: b7e3d1a9c5f2
 Create Date: 2026-12-08 11:19:18
 """
 from typing import Sequence, Union
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'a57c2a9e5272'
-down_revision: Union[str, None] = '3f9c2b7e1a40'
+down_revision: Union[str, None] = 'b7e3d1a9c5f2'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

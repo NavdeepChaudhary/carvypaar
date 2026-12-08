@@ -60,7 +60,10 @@ export function NotificationBell() {
         setUnread((u) => Math.max(0, u - 1));
         void notificationsApi.markRead(n.id).catch(() => undefined);
       }
-      if (n.link) router.push(n.link);
+      // Message notifications open the exact conversation, not just the Messages tab.
+      const messageId = n.type === "message" ? Number(n.data?.message_id) : NaN;
+      if (Number.isFinite(messageId) && messageId > 0) router.push(`/garage?tab=messages&message=${messageId}`);
+      else if (n.link) router.push(n.link);
     },
     [router],
   );

@@ -9,6 +9,9 @@ import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { CLERK_ENABLED, CLERK_PUBLISHABLE_KEY, clerkAppearance } from "@/lib/clerk";
 
+import { IdleSignOut } from "./IdleSignOut";
+import { InstallApp } from "./InstallApp";
+
 function ThemedToaster() {
   const { theme } = useTheme();
   return <Toaster theme={theme} position="top-right" richColors closeButton />;
@@ -41,6 +44,8 @@ export function Providers({ children }: { children: ReactNode }) {
         <SignInProvider>
           <AuthProvider>
             {children}
+            <IdleSignOut />
+            <InstallApp />
             <ThemedToaster />
           </AuthProvider>
         </SignInProvider>

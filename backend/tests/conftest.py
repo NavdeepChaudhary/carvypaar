@@ -97,12 +97,26 @@ def register_user(client: TestClient, session_factory) -> Callable[..., dict[str
     from app.models import UserRole
     from app.services import auth_service
 
-    def _register(email: str = "driver@example.com", role: str = "buyer", **extra: Any) -> dict[str, Any]:
+    def _register(
+        email: str = "driver@example.com", role: str = "buyer", keep_welcome_notification: bool = False, **extra: Any
+    ) -> dict[str, Any]:
         with session_factory() as db:
             extra.setdefault("full_name", "Test Driver")
             auth_service.register_user(db, email=email, password=DEFAULT_PASSWORD, role=UserRole(role), **extra)
         res = client.post("/api/auth/clerk", json={"token": clerk_token(email)})
         assert res.status_code == 200, res.text
+        if not keep_welcome_notification:
+            # Every first sign-in adds a "welcome points" notification; drop it so tests that count
+            # notifications only see their own. test_loyalty.py covers the welcome notification.
+            from sqlalchemy import delete
+
+            from app.models import Notification, NotificationType
+
+            with session_factory() as db:
+                db.execute(delete(Notification).where(
+                    Notification.user_id == res.json()["user"]["id"], Notification.type == NotificationType.SYSTEM
+                ))
+                db.commit()
         return res.json()
 
     return _register

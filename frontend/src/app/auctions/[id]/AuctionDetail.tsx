@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { WinnerPoints } from "@/components/wallet/WinnerPoints";
 import { useAuth } from "@/context/AuthContext";
 import { useLiveAuction } from "@/hooks/useLiveAuction";
 import { ApiError } from "@/lib/api";
@@ -99,6 +100,11 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
             </p>
           </div>
         </motion.div>
+      )}
+      {iWon && auction.status === "ended" && (
+        <div className="mb-6 max-w-xl">
+          <WinnerPoints auction={auction} />
+        </div>
       )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_400px]">

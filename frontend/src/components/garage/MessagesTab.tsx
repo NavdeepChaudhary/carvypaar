@@ -3,15 +3,17 @@
 import { clsx } from "clsx";
 import { ArrowLeft, MessageSquare, Send } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useSocket, type SocketMessage } from "@/hooks/useSocket";
 import { ApiError } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { messagesApi } from "@/lib/listings";
-import type { Message, PublicUser } from "@/lib/types";
+import type { AppNotification, Message, PublicUser } from "@/lib/types";
 
 interface Thread {
   key: string;
@@ -38,19 +40,66 @@ function toThreads(messages: Message[], meId: number): Thread[] {
   return threads.sort((a, b) => b.messages.at(-1)!.created_at.localeCompare(a.messages.at(-1)!.created_at));
 }
 
+/** Fallback refresh while the tab is visible, in case the live connection is down. */
+const POLL_MS = 20_000;
+
 export function MessagesTab({ meId }: { meId: number }) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  // ?message=123 (from a "sent you a message" notification) opens that conversation.
+  const focusMessageId = Number(useSearchParams().get("message")) || null;
 
-  useEffect(() => {
-    messagesApi.list().then(setMessages).catch(() => setMessages([]));
+  const load = useCallback(() => {
+    messagesApi
+      .list()
+      .then(setMessages)
+      .catch(() => setMessages((cur) => cur ?? []));
   }, []);
+
+  useEffect(() => load(), [load]);
+
+  // Keep conversations current: refetch when a new message notification arrives over the
+  // live connection, when the window regains focus, and every POLL_MS while it's visible.
+  const onSocketMessage = useCallback(
+    (msg: SocketMessage) => {
+      if (msg.type === "notification" && (msg.notification as AppNotification | undefined)?.type === "message") load();
+    },
+    [load],
+  );
+  useSocket("/api/ws/notifications", onSocketMessage, { authenticate: true, authKey: meId });
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && load();
+    const timer = window.setInterval(() => document.visibilityState === "visible" && load(), POLL_MS);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [load]);
 
   const threads = useMemo(() => (messages ? toThreads(messages, meId) : []), [messages, meId]);
   const active = threads.find((t) => t.key === activeKey) ?? null;
+
+  // Open the conversation a notification pointed at, once per link. If the message isn't in
+  // the list yet (it arrived after the last load), reload once and try again.
+  const openedFor = useRef<number | null>(null);
+  const reloadedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (!focusMessageId || !messages || openedFor.current === focusMessageId) return;
+    const thread = threads.find((t) => t.messages.some((m) => m.id === focusMessageId));
+    if (thread) {
+      openedFor.current = focusMessageId;
+      setActiveKey(thread.key);
+    } else if (reloadedFor.current !== focusMessageId) {
+      reloadedFor.current = focusMessageId;
+      load();
+    }
+  }, [focusMessageId, messages, threads, load]);
 
   // Mark incoming messages read when a conversation is opened.
   useEffect(() => {
@@ -63,7 +112,11 @@ export function MessagesTab({ meId }: { meId: number }) {
     );
   }, [active, meId]);
 
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [active?.messages.length]);
+  // Block body on purpose: newer browsers make scrollIntoView() return a Promise, and an effect
+  // that returns anything but a cleanup function crashes React when it re-runs or unmounts.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [active?.messages.length]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();

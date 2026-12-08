@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { CarFront, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
+import { CarFront, Coins, Gavel, HandCoins, Heart, MessageSquare, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -12,6 +12,7 @@ import { MessagesTab } from "@/components/garage/MessagesTab";
 import { MyBidsTab } from "@/components/garage/MyBidsTab";
 import { MyListingsTab } from "@/components/garage/MyListingsTab";
 import { OffersTab } from "@/components/garage/OffersTab";
+import { WalletTab } from "@/components/garage/WalletTab";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 
@@ -21,6 +22,7 @@ const TABS = [
   { id: "favorites", label: "Saved", icon: Heart },
   { id: "offers", label: "Offers", icon: HandCoins },
   { id: "messages", label: "Messages", icon: MessageSquare },
+  { id: "wallet", label: "Wallet", icon: Coins },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -81,6 +83,7 @@ function Garage() {
         {tab === "favorites" && <FavoritesTab />}
         {tab === "offers" && <OffersTab />}
         {tab === "messages" && <MessagesTab meId={user.id} />}
+        {tab === "wallet" && <WalletTab />}
       </div>
     </div>
   );

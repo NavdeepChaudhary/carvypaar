@@ -23,6 +23,8 @@ def _strip_or_none(v: Any) -> Any:
 class OfferCreate(BaseModel):
     amount: Decimal = Field(gt=0, le=MAX_PRICE, max_digits=12, decimal_places=2)
     message: str | None = Field(default=None, max_length=1000)
+    # Loyalty points to apply (whole steps of LOYALTY_STEP_POINTS); held until the seller decides.
+    points: int = Field(default=0, ge=0, le=100_000_000)
 
     _msg = field_validator("message", mode="before")(_strip_or_none)
 
@@ -43,6 +45,9 @@ class OfferRead(BaseModel):
     amount: Money
     message: str | None
     status: OfferStatus
+    # Loyalty points the buyer applied, and their rupee value (paid to the seller by CarVypaar).
+    points_used: int = 0
+    points_discount: Money = Decimal(0)
     created_at: UtcDatetime
     updated_at: UtcDatetime
 
