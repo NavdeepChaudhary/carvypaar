@@ -17,6 +17,7 @@ class GoogleAuthRequest(BaseModel):
 class AuthProviders(BaseModel):
     google_client_id: str | None
     recaptcha_site_key: str | None = None
+    password_reset: bool = False  # can the server email "forgot password" links?
 
 
 def _friendly_email(v: str) -> str:
@@ -51,6 +52,27 @@ class SignUpRequest(BaseModel):
 
     @model_validator(mode="after")
     def _passwords_match(self) -> "SignUpRequest":
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords don't match")
+        return self
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(max_length=255)
+    captcha_token: str | None = Field(default=None, max_length=4096)
+
+    _email = field_validator("email")(_friendly_email)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(max_length=128)
+    confirm_password: str = Field(max_length=128)
+
+    _strength = field_validator("password")(validate_password_strength)
+
+    @model_validator(mode="after")
+    def _passwords_match(self) -> "ResetPasswordRequest":
         if self.password != self.confirm_password:
             raise ValueError("Passwords don't match")
         return self

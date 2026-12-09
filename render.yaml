@@ -42,6 +42,14 @@ services:
         sync: false              # "I'm not a robot" on email sign-up/sign-in: google.com/recaptcha/admin (public)
       - key: RECAPTCHA_SECRET_KEY
         sync: false              # the matching secret key (keep it secret)
+      - key: SMTP_HOST
+        sync: false              # "forgot password" emails: smtp.gmail.com or smtp-relay.brevo.com
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false              # Gmail App Password or Brevo SMTP key (secret)
+      - key: EMAIL_FROM
+        sync: false              # sender address people see
       - key: CLERK_PUBLISHABLE_KEY
         sync: false              # mobile app sign-in: Clerk dashboard -> API keys
       - key: CLERK_SECRET_KEY

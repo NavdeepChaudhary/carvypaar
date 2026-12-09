@@ -26,7 +26,7 @@ from app.models.loyalty import LoyaltyEntry
 from app.models.notification import Notification
 from app.models.push import PushSubscription
 from app.models.test_drive import TestDrive
-from app.models.user import RefreshToken, User
+from app.models.user import PasswordResetToken, RefreshToken, User
 
 __all__ = [
     "Auction",
@@ -53,6 +53,7 @@ __all__ = [
     "NotificationType",
     "Offer",
     "OfferStatus",
+    "PasswordResetToken",
     "PushSubscription",
     "RefreshToken",
     "ReportReason",

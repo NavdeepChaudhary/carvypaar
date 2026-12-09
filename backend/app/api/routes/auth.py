@@ -26,14 +26,16 @@ from app.models import UserRole
 from app.schemas.auth import (
     AuthProviders,
     ClerkAuthRequest,
+    ForgotPasswordRequest,
     GoogleAuthRequest,
     LoginRequest,
     RefreshRequest,
+    ResetPasswordRequest,
     SignUpRequest,
     TokenResponse,
 )
 from app.schemas.user import UserRead
-from app.services import auth_service, captcha, clerk_auth, google_auth, loyalty_service
+from app.services import auth_service, captcha, clerk_auth, email, google_auth, loyalty_service, password_reset
 from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -87,7 +89,36 @@ def providers() -> AuthProviders:
     return AuthProviders(
         google_client_id=settings.GOOGLE_CLIENT_ID or None,
         recaptcha_site_key=settings.RECAPTCHA_SITE_KEY if captcha.enabled() else None,
+        password_reset=email.available(),
     )
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("5/hour")
+def forgot_password(request: Request, payload: ForgotPasswordRequest, db: Session = Depends(get_db)) -> dict[str, str]:
+    """Email a one-time reset link. Answers the same whether or not the email has an account."""
+    if not email.available():
+        raise HTTPException(status_code=503, detail="Password reset by email isn't available yet")
+    try:
+        captcha.verify(payload.captcha_token, _client_ip(request))
+        password_reset.request_reset(db, payload.email)
+    except AuthError as exc:
+        raise _http_error(exc) from None
+    return {"detail": "If that email has a CarVypaar account, a reset link is on its way."}
+
+
+@router.post("/reset-password", response_model=TokenResponse)
+@limiter.limit("10/hour")
+def reset_password(
+    request: Request, response: Response, payload: ResetPasswordRequest, db: Session = Depends(get_db)
+) -> TokenResponse:
+    """Set a new password with the emailed link. Every old session is signed out; this one signs in."""
+    try:
+        user = password_reset.reset(db, payload.token, payload.password)
+    except AuthError as exc:
+        raise _http_error(exc) from None
+    throttle.succeeded(user.email, _client_ip(request))  # a fresh password ends any lockout
+    return _token_response(db, user, request, response)
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)

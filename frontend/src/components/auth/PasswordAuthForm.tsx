@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -31,6 +32,7 @@ export function PasswordAuthForm({ mode, onSignedIn }: { mode: Mode; onSignedIn:
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [siteKey, setSiteKey] = useState<string | null>(null);
+  const [canReset, setCanReset] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
@@ -38,7 +40,9 @@ export function PasswordAuthForm({ mode, onSignedIn }: { mode: Mode; onSignedIn:
   const signUp = mode === "sign-up";
 
   useEffect(() => {
-    authProviders().then((p) => setSiteKey(p.recaptcha_site_key)).catch(() => setSiteKey(null));
+    authProviders()
+      .then((p) => { setSiteKey(p.recaptcha_site_key); setCanReset(p.password_reset); })
+      .catch(() => setSiteKey(null));
   }, []);
 
   const submit = async (e: FormEvent) => {
@@ -98,9 +102,15 @@ export function PasswordAuthForm({ mode, onSignedIn }: { mode: Mode; onSignedIn:
         {signUp ? "Create account" : "Sign in"}
       </Button>
       {!signUp && (
-        <p className="text-xs text-muted">
-          Forgot your password? If your email is a Gmail address, use &ldquo;Continue with Google&rdquo; above. Otherwise contact support.
-        </p>
+        canReset ? (
+          <p className="text-center text-sm">
+            <Link href="/forgot-password" className="font-semibold text-ink hover:underline">Forgot password?</Link>
+          </p>
+        ) : (
+          <p className="text-xs text-muted">
+            Forgot your password? If your email is a Gmail address, use &ldquo;Continue with Google&rdquo; above. Otherwise contact support.
+          </p>
+        )
       )}
     </form>
   );

@@ -25,6 +25,8 @@ interface AuthContextValue {
   loginWithPassword: (email: string, password: string, captchaToken: string | null) => Promise<User>;
   /** Email + password sign-up; signs the new member in. */
   register: (data: { full_name: string; email: string; password: string; confirm_password: string }, captchaToken: string | null) => Promise<User>;
+  /** Set a new password with an emailed reset link; signs in. */
+  resetPassword: (token: string, password: string, confirmPassword: string) => Promise<User>;
   /** Set a first password (Google-only accounts) or change it (needs the current one). */
   changePassword: (newPassword: string, currentPassword?: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -119,6 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInVia("/api/auth/register", { ...data, captcha_token: captchaToken }),
     [signInVia],
   );
+  const resetPassword = useCallback(
+    (token: string, password: string, confirmPassword: string) =>
+      signInVia("/api/auth/reset-password", { token, password, confirm_password: confirmPassword }),
+    [signInVia],
+  );
   const changePassword = useCallback(async (newPassword: string, currentPassword?: string) => {
     // Every other session is signed out; this device gets a fresh one back.
     const session = await apiFetch<AuthResponse>("/api/users/me/password", {
@@ -165,8 +172,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signingIn, loginWithGoogle, loginWithPassword, register, changePassword, logout, updateProfile, becomeSeller, reloadUser }),
-    [user, loading, signingIn, loginWithGoogle, loginWithPassword, register, changePassword, logout, updateProfile, becomeSeller, reloadUser],
+    () => ({ user, loading, signingIn, loginWithGoogle, loginWithPassword, register, resetPassword, changePassword, logout, updateProfile, becomeSeller, reloadUser }),
+    [user, loading, signingIn, loginWithGoogle, loginWithPassword, register, resetPassword, changePassword, logout, updateProfile, becomeSeller, reloadUser],
   );
 
   return (

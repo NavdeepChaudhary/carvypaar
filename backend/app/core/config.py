@@ -64,6 +64,16 @@ class Settings(BaseSettings):
     # Leave both unset to skip the captcha (local development).
     RECAPTCHA_SITE_KEY: str | None = None
     RECAPTCHA_SECRET_KEY: str | None = None
+    # Email (password reset links) over SMTP. Gmail: smtp.gmail.com, port 587, your Gmail and an
+    # App Password. Brevo: smtp-relay.brevo.com, port 587, its SMTP login and key. Unset = no email.
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    EMAIL_FROM: str | None = None  # the sender address people see (must be allowed by the provider)
+    PASSWORD_RESET_MINUTES: int = 30
+    # The website's address, for links in emails. Defaults to the first CORS origin.
+    SITE_URL: str | None = None
     # Clerk: still used by the mobile app's sign-in.
     CLERK_PUBLISHABLE_KEY: str | None = None
     CLERK_SECRET_KEY: str | None = None
@@ -156,6 +166,11 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def site_url(self) -> str:
+        url = self.SITE_URL or (self.cors_origins_list[0] if self.cors_origins_list else "http://localhost:3000")
+        return url.rstrip("/")
 
     @property
     def admin_emails(self) -> set[str]:

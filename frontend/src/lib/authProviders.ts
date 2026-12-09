@@ -4,6 +4,8 @@ import { apiFetch } from "./api";
 export interface AuthProviders {
   google_client_id: string | null;
   recaptcha_site_key: string | null;
+  /** Can the server email "forgot password" links? */
+  password_reset: boolean;
 }
 
 let providersPromise: Promise<AuthProviders> | null = null;
