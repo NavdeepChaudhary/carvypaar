@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     # Google sign-in (the website): the OAuth "Web application" client ID from Google Cloud.
     # Not a secret. Without it the website's sign-in button is hidden.
     GOOGLE_CLIENT_ID: str | None = None
+    # reCAPTCHA v2 ("I'm not a robot") on password sign-up and sign-in. Google reCAPTCHA admin
+    # console -> your site's keys. The site key is public; keep the secret secret.
+    # Leave both unset to skip the captcha (local development).
+    RECAPTCHA_SITE_KEY: str | None = None
+    RECAPTCHA_SECRET_KEY: str | None = None
     # Clerk: still used by the mobile app's sign-in.
     CLERK_PUBLISHABLE_KEY: str | None = None
     CLERK_SECRET_KEY: str | None = None

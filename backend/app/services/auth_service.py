@@ -12,9 +12,11 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    dummy_verify,
     ensure_aware,
     hash_password,
     utcnow,
+    verify_password,
 )
 from app.models import RefreshToken, User, UserRole
 
@@ -36,7 +38,8 @@ def register_user(
     db: Session, *, email: str, password: str, full_name: str, role: UserRole, phone: str | None = None
 ) -> User:
     if get_user_by_email(db, email):
-        raise AuthError("An account with this email already exists", status_code=409)
+        raise AuthError("An account with this email already exists. Sign in instead (with your password or Google).",
+                        status_code=409)
     user = User(
         email=email.lower(),
         hashed_password=hash_password(password),
@@ -48,6 +51,36 @@ def register_user(
     db.commit()
     db.refresh(user)
     return user
+
+
+def authenticate(db: Session, email: str, password: str) -> User:
+    """Email + password sign-in. Every failure gives the same message, so it never reveals
+    whether an email has an account (or only signs in with Google)."""
+    user = get_user_by_email(db, email)
+    if user is None or user.hashed_password is None:
+        dummy_verify()  # same time as a real check
+        raise AuthError("Incorrect email or password")
+    if not verify_password(password, user.hashed_password):
+        raise AuthError("Incorrect email or password")
+    if not user.is_active:
+        raise AuthError("This account has been deactivated", status_code=403)
+    if user.email in settings.admin_emails and user.role != UserRole.ADMIN:
+        user.role = UserRole.ADMIN
+    user.last_login_at = utcnow()
+    db.commit()
+    return user
+
+
+def change_password(db: Session, user: User, current: str | None, new: str) -> None:
+    """Change (or, for a Google-only account, set a first) password; signs out other sessions."""
+    if user.hashed_password is not None:
+        if not current or not verify_password(current, user.hashed_password):
+            raise AuthError("Current password is incorrect", status_code=400)
+        if verify_password(new, user.hashed_password):
+            raise AuthError("New password must be different from the current one", status_code=400)
+    user.hashed_password = hash_password(new)
+    db.commit()
+    revoke_all_user_tokens(db, user.id)
 
 
 def issue_token_pair(

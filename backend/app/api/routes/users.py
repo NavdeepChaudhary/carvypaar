@@ -1,16 +1,19 @@
 """/api/users: current profile, profile updates, public profiles."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models import User, UserRole
 from app.schemas.listing import ListingCard
-from app.schemas.user import PublicUser, UserRead, UserUpdate
+from app.core.rate_limit import limiter
+from app.schemas.auth import TokenResponse
+from app.schemas.user import PasswordChange, PublicUser, UserRead, UserUpdate
 from app.schemas.loyalty import WalletRead
-from app.services import listing_service, loyalty_service
+from app.services import auth_service, listing_service, loyalty_service
+from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -39,6 +42,26 @@ def update_me(
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.post("/me/password", response_model=TokenResponse)
+@limiter.limit("5/minute")
+def change_my_password(
+    request: Request,
+    response: Response,
+    payload: PasswordChange,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    """Change the password, or set a first one on a Google-only account. Every existing session
+    is signed out; this device gets a fresh one in the reply (and refresh cookie)."""
+    from app.api.routes.auth import _token_response  # local: the auth routes own the cookie helpers
+
+    try:
+        auth_service.change_password(db, user, payload.current_password, payload.new_password)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from None
+    return _token_response(db, user, request, response)
 
 
 @router.post("/me/become-seller", response_model=UserRead)

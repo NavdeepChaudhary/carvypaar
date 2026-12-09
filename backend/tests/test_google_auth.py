@@ -41,9 +41,9 @@ def sign_in(client, token):
 
 
 def test_providers_endpoint(client, monkeypatch):
-    assert client.get("/api/auth/providers").json() == {"google_client_id": CLIENT_ID}
+    assert client.get("/api/auth/providers").json()["google_client_id"] == CLIENT_ID
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", None)
-    assert client.get("/api/auth/providers").json() == {"google_client_id": None}
+    assert client.get("/api/auth/providers").json()["google_client_id"] is None
     assert sign_in(client, google_token()).status_code == 503
 
 

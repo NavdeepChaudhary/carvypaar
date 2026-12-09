@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from app.schemas.user import UserRead, validate_password_strength, validate_phone
 
@@ -16,6 +16,52 @@ class GoogleAuthRequest(BaseModel):
 
 class AuthProviders(BaseModel):
     google_client_id: str | None
+    recaptcha_site_key: str | None = None
+
+
+def _friendly_email(v: str) -> str:
+    """Validate an email address with a plain-language error (not the library's jargon)."""
+    from email_validator import EmailNotValidError, validate_email
+
+    try:
+        return validate_email(v.strip(), check_deliverability=False).normalized.lower()
+    except EmailNotValidError:
+        raise ValueError("Enter a valid email address, like name@gmail.com") from None
+
+
+class SignUpRequest(BaseModel):
+    """Email + password sign-up from the website."""
+
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(max_length=255)
+    password: str = Field(max_length=128)
+    confirm_password: str = Field(max_length=128)
+    captcha_token: str | None = Field(default=None, max_length=4096)
+
+    _strength = field_validator("password")(validate_password_strength)
+    _email = field_validator("email")(_friendly_email)
+
+    @field_validator("full_name")
+    @classmethod
+    def _clean_name(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Enter your full name")
+        return v
+
+    @model_validator(mode="after")
+    def _passwords_match(self) -> "SignUpRequest":
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords don't match")
+        return self
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(max_length=255)
+    password: str = Field(min_length=1, max_length=128)
+    captcha_token: str | None = Field(default=None, max_length=4096)
+
+    _email = field_validator("email")(_friendly_email)
 
 
 class RegisterRequest(BaseModel):

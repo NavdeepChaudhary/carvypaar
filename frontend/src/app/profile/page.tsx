@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Input, TextArea } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
@@ -133,26 +134,80 @@ function EditProfileForm({ user }: { user: User }) {
   );
 }
 
-/** Sign-in is with Google: security settings (password, two-step) live in the Google account. */
-function SignInSecurityCard({ email }: { email: string }) {
+/** Set a first password (accounts made with Google) or change it. */
+function SignInSecurityCard({ user }: { user: User }) {
+  const { changePassword } = useAuth();
+  const hasPassword = user.has_password;
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) {
+      setError("Use at least 8 characters, with a letter and a number");
+      return;
+    }
+    if (next !== confirm) {
+      setError("Passwords don't match");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await changePassword(next, hasPassword ? current : undefined);
+      toast.success(hasPassword ? "Password changed. Other devices were signed out." : "Password set. You can now sign in with your email too.");
+      setOpen(false);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't save your password");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1 }}
-      className="glass flex flex-col gap-4 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div>
-        <h2 className="font-display text-lg font-bold uppercase tracking-wide">Sign-in &amp; security</h2>
-        <p className="mt-1 text-sm text-muted">
-          You sign in with your Google account <span className="font-semibold text-fg">{email}</span>. Your password and
-          two-step sign-in are managed by Google.
-        </p>
+    <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+      className="glass space-y-4 rounded-2xl p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-lg font-bold uppercase tracking-wide">Sign-in &amp; security</h2>
+          <p className="mt-1 text-sm text-muted">
+            {hasPassword
+              ? <>You can sign in with your email and password{user.has_google ? " or with Google" : ""}.</>
+              : <>You sign in with Google. Set a password to also sign in with <span className="font-semibold text-fg">{user.email}</span>.</>}
+          </p>
+        </div>
+        {!open && (
+          <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+            <KeyRound className="h-4 w-4" aria-hidden /> {hasPassword ? "Change password" : "Set a password"}
+          </Button>
+        )}
       </div>
-      <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer"
-        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line px-5 text-sm font-semibold hover:border-accent hover:text-ink">
-        <KeyRound className="h-4 w-4" aria-hidden /> Google security settings
-      </a>
+      {open && (
+        <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+          {hasPassword && (
+            <div className="sm:col-span-2">
+              <PasswordInput label="Current password" value={current} onChange={(e) => setCurrent(e.target.value)}
+                autoComplete="current-password" maxLength={72} />
+            </div>
+          )}
+          <PasswordInput label="New password" value={next} onChange={(e) => setNext(e.target.value)}
+            autoComplete="new-password" maxLength={72} hint="At least 8 characters, with a letter and a number" />
+          <PasswordInput label="Confirm new password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password" maxLength={72} />
+          {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400 sm:col-span-2">{error}</p>}
+          <div className="flex justify-end gap-3 sm:col-span-2">
+            <Button type="button" variant="ghost" onClick={() => { setOpen(false); setError(null); }}>Cancel</Button>
+            <Button type="submit" loading={saving}>{hasPassword ? "Change password" : "Set password"}</Button>
+          </div>
+        </form>
+      )}
     </motion.section>
   );
 }
@@ -173,7 +228,7 @@ export default function ProfilePage() {
       <div className="space-y-6 lg:col-span-2">
         {/* key resets the form when the saved profile changes */}
         <EditProfileForm key={user.id} user={user} />
-        <SignInSecurityCard email={user.email} />
+        <SignInSecurityCard user={user} />
       </div>
     </div>
   );

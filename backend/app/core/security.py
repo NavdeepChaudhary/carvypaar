@@ -32,6 +32,14 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
+_DUMMY_HASH = bcrypt.hashpw(b"timing-equaliser", bcrypt.gensalt(rounds=settings.BCRYPT_ROUNDS)).decode()
+
+
+def dummy_verify() -> None:
+    """Spend the same time as a real password check, so unknown emails can't be told apart."""
+    verify_password("not-the-password", _DUMMY_HASH)
+
+
 # ---------------------------------------------------------------- JWT
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)

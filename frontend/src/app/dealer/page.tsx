@@ -187,7 +187,7 @@ function DealerPortal() {
         {d && <DealerLogo dealer={d} className="h-16 w-16 text-xl" />}
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Dealer portal</p>
-          <h1 className="mt-1 truncate font-display text-3xl font-extrabold sm:text-4xl">{d ? d.name : "Sell as a dealer"}</h1>
+          <h1 className="mt-1 break-words font-display text-3xl font-extrabold sm:text-4xl">{d ? d.name : "Sell as a dealer"}</h1>
           {d?.status === "approved" && (
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-ink">
               <BadgeCheck className="h-4 w-4" aria-hidden /> Verified dealer · {d.city}

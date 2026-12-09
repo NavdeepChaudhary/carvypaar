@@ -21,6 +21,12 @@ interface AuthContextValue {
   signingIn: boolean;
   /** Exchange a Google Identity Services credential (ID token) for a session. */
   loginWithGoogle: (credential: string) => Promise<User>;
+  /** Email + password sign-in (captcha token when the server asks for one). */
+  loginWithPassword: (email: string, password: string, captchaToken: string | null) => Promise<User>;
+  /** Email + password sign-up; signs the new member in. */
+  register: (data: { full_name: string; email: string; password: string; confirm_password: string }, captchaToken: string | null) => Promise<User>;
+  /** Set a first password (Google-only accounts) or change it (needs the current one). */
+  changePassword: (newPassword: string, currentPassword?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: ProfileUpdate) => Promise<User>;
   becomeSeller: () => Promise<User>;
@@ -90,17 +96,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onSessionChange(applySession), [applySession]);
 
-  const loginWithGoogle = useCallback(async (credential: string) => {
+  /** POST to a sign-in endpoint (retrying while the server wakes) and open the session it returns. */
+  const signInVia = useCallback(async (path: string, body: unknown) => {
     setSigningIn(true);
     try {
-      const session = await whileWaking(() =>
-        apiFetch<AuthResponse>("/api/auth/google", { method: "POST", body: { credential }, auth: false }),
-      );
+      const session = await whileWaking(() => apiFetch<AuthResponse>(path, { method: "POST", body, auth: false }));
       applySession(session);
       return session.user;
     } finally {
       setSigningIn(false);
     }
+  }, [applySession]);
+
+  const loginWithGoogle = useCallback((credential: string) => signInVia("/api/auth/google", { credential }), [signInVia]);
+  const loginWithPassword = useCallback(
+    (email: string, password: string, captchaToken: string | null) =>
+      signInVia("/api/auth/login", { email, password, captcha_token: captchaToken }),
+    [signInVia],
+  );
+  const register = useCallback(
+    (data: { full_name: string; email: string; password: string; confirm_password: string }, captchaToken: string | null) =>
+      signInVia("/api/auth/register", { ...data, captcha_token: captchaToken }),
+    [signInVia],
+  );
+  const changePassword = useCallback(async (newPassword: string, currentPassword?: string) => {
+    // Every other session is signed out; this device gets a fresh one back.
+    const session = await apiFetch<AuthResponse>("/api/users/me/password", {
+      method: "POST",
+      body: { new_password: newPassword, current_password: currentPassword || undefined },
+    });
+    applySession(session);
   }, [applySession]);
 
   const logout = useCallback(async () => {
@@ -140,8 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signingIn, loginWithGoogle, logout, updateProfile, becomeSeller, reloadUser }),
-    [user, loading, signingIn, loginWithGoogle, logout, updateProfile, becomeSeller, reloadUser],
+    () => ({ user, loading, signingIn, loginWithGoogle, loginWithPassword, register, changePassword, logout, updateProfile, becomeSeller, reloadUser }),
+    [user, loading, signingIn, loginWithGoogle, loginWithPassword, register, changePassword, logout, updateProfile, becomeSeller, reloadUser],
   );
 
   return (

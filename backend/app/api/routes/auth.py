@@ -1,7 +1,9 @@
-"""/api/auth: Google sign-in (website), Clerk sign-in (mobile app), refresh (rotating), logout.
+"""/api/auth: email + password and Google sign-in (website), Clerk sign-in (mobile app),
+refresh (rotating), logout.
 
-The website signs in with Google: the browser gets an ID token from Google Identity Services
-and trades it for a CarVypaar session at POST /api/auth/google. The mobile app still trades a
+The website offers email + password (POST /api/auth/register and /login, guarded by a
+reCAPTCHA and a failed-login lockout) and Google: the browser gets an ID token from Google
+Identity Services and trades it for a CarVypaar session at POST /api/auth/google. The mobile app still trades a
 Clerk session token at POST /api/auth/clerk. Either way, everything after that uses the same
 CarVypaar session.
 
@@ -19,9 +21,19 @@ from app.core.config import settings
 from app.core.rate_limit import limiter
 from app.db.session import get_db
 from app.models import User
-from app.schemas.auth import AuthProviders, ClerkAuthRequest, GoogleAuthRequest, RefreshRequest, TokenResponse
+from app.core.lockout import throttle
+from app.models import UserRole
+from app.schemas.auth import (
+    AuthProviders,
+    ClerkAuthRequest,
+    GoogleAuthRequest,
+    LoginRequest,
+    RefreshRequest,
+    SignUpRequest,
+    TokenResponse,
+)
 from app.schemas.user import UserRead
-from app.services import auth_service, clerk_auth, google_auth, loyalty_service
+from app.services import auth_service, captcha, clerk_auth, google_auth, loyalty_service
 from app.services.auth_service import AuthError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -72,7 +84,54 @@ def _http_error(exc: AuthError) -> HTTPException:
 @router.get("/providers", response_model=AuthProviders)
 def providers() -> AuthProviders:
     """Which sign-in methods the website should offer (the Google client ID is public)."""
-    return AuthProviders(google_client_id=settings.GOOGLE_CLIENT_ID or None)
+    return AuthProviders(
+        google_client_id=settings.GOOGLE_CLIENT_ID or None,
+        recaptcha_site_key=settings.RECAPTCHA_SITE_KEY if captcha.enabled() else None,
+    )
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
+def register(
+    request: Request, response: Response, payload: SignUpRequest, db: Session = Depends(get_db)
+) -> TokenResponse:
+    """Email + password sign-up (with a captcha). Signs the new member in straight away."""
+    try:
+        captcha.verify(payload.captcha_token, _client_ip(request))
+        user = auth_service.register_user(
+            db, email=payload.email, password=payload.password, full_name=payload.full_name, role=UserRole.BUYER
+        )
+    except AuthError as exc:
+        raise _http_error(exc) from None
+    if user.email in settings.admin_emails:
+        user.role = UserRole.ADMIN
+        db.commit()
+    loyalty_service.ensure_welcome(db, user)
+    return _token_response(db, user, request, response)
+
+
+@router.post("/login", response_model=TokenResponse)
+@limiter.limit("10/minute")
+def login(request: Request, response: Response, payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    """Email + password sign-in (with a captcha). Too many wrong passwords lock the email for a while."""
+    ip = _client_ip(request)
+    wait = throttle.retry_after(payload.email, ip)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many failed sign-in attempts. Try again in {max(1, wait // 60)} minute(s).",
+            headers={"Retry-After": str(wait)},
+        )
+    try:
+        captcha.verify(payload.captcha_token, ip)
+        user = auth_service.authenticate(db, payload.email, payload.password)
+    except AuthError as exc:
+        if exc.status_code == 401:
+            throttle.failed(payload.email, ip)
+        raise _http_error(exc) from None
+    throttle.succeeded(payload.email, ip)
+    loyalty_service.ensure_welcome(db, user)
+    return _token_response(db, user, request, response)
 
 
 @router.post("/google", response_model=TokenResponse)

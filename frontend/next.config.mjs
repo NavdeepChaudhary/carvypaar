@@ -19,6 +19,8 @@ const apiOrigin = apiUrl ? ` ${apiUrl.origin}` : backendOrigin ? ` ${backendOrig
 const wsOrigin = apiUrl ? ` ${apiUrl.origin.replace(/^http/, "ws")}` : wsDirect ? ` ${new URL(wsDirect).origin}` : "";
 // Sign in with Google (Google Identity Services): its script, styles, button iframe and popup.
 const GOOGLE = " https://accounts.google.com";
+// reCAPTCHA ("I'm not a robot" on email sign-up and sign-in): its script and challenge iframes.
+const RECAPTCHA = " https://www.google.com https://www.gstatic.com";
 
 /**
  * Content Security Policy.
@@ -30,9 +32,9 @@ const GOOGLE = " https://accounts.google.com";
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${GOOGLE}${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${GOOGLE}${RECAPTCHA}${isDev ? " 'unsafe-eval'" : ""}`,
   `style-src 'self' 'unsafe-inline'${GOOGLE}`,
-  `frame-src 'self'${GOOGLE}`, // the Google sign-in button and popup
+  `frame-src 'self'${GOOGLE} https://www.google.com https://recaptcha.google.com`, // Google sign-in, reCAPTCHA
   "worker-src 'self' blob:", // the service worker (offline + push notifications)
   // Profile photos: Google's (new sign-ins) and Clerk's (accounts made before the switch).
   `img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://img.clerk.com${apiOrigin}`,

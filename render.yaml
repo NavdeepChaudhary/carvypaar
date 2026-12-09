@@ -38,6 +38,10 @@ services:
         value: "1"               # free instances have 512 MB RAM
       - key: GOOGLE_CLIENT_ID
         sync: false              # website sign-in: Google Cloud -> Credentials -> OAuth client ID (Web application)
+      - key: RECAPTCHA_SITE_KEY
+        sync: false              # "I'm not a robot" on email sign-up/sign-in: google.com/recaptcha/admin (public)
+      - key: RECAPTCHA_SECRET_KEY
+        sync: false              # the matching secret key (keep it secret)
       - key: CLERK_PUBLISHABLE_KEY
         sync: false              # mobile app sign-in: Clerk dashboard -> API keys
       - key: CLERK_SECRET_KEY

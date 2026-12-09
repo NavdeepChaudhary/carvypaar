@@ -73,12 +73,6 @@ def test_inactive_user_cannot_sign_in(client, register_user, db_session):
     assert res.status_code == 403
 
 
-def test_old_password_endpoints_are_gone(client):
-    # The website signs in with Google (test_google_auth.py); there is no password sign-in.
-    for path in ("/api/auth/login", "/api/auth/register"):
-        assert client.post(path, json={}).status_code in (404, 405)
-
-
 def test_protected_route_requires_valid_token(client, register_user):
     tokens = register_user()
     assert client.get("/api/users/me").status_code == 401

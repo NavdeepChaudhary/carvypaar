@@ -87,6 +87,14 @@ class PublicUser(BaseModel):
     created_at: UtcDatetime
 
 
+class PasswordChange(BaseModel):
+    # Optional only for accounts without a password yet (Google sign-in users setting one).
+    current_password: str | None = Field(default=None, max_length=128)
+    new_password: str = Field(max_length=128)
+
+    _strength = field_validator("new_password")(validate_password_strength)
+
+
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
     phone: str | None = Field(default=None, max_length=30)
