@@ -78,6 +78,22 @@ def test_admin_emails_are_promoted(client, monkeypatch):
     assert sign_in(client, google_token()).json()["user"]["role"] == "admin"
 
 
+def test_google_takes_over_an_account_someone_else_opened_with_this_email(client, monkeypatch):
+    """An attacker signs up first with the owner's email. When the real owner arrives with Google,
+    the attacker's password and session must die, or they'd share the (admin) account."""
+    monkeypatch.setattr(settings, "ADMIN_EMAILS", "speed.racer@gmail.com")
+    pw = {"email": "speed.racer@gmail.com", "password": "Gr1dStart!x"}
+    attacker = client.post("/api/auth/register", json={**pw, "confirm_password": pw["password"], "full_name": "Not Them"})
+    assert attacker.status_code == 201 and attacker.json()["user"]["role"] == "buyer"
+    client.cookies.clear()
+
+    owner = sign_in(client, google_token()).json()["user"]
+    assert owner["id"] == attacker.json()["user"]["id"] and owner["role"] == "admin" and owner["has_password"] is False
+    client.cookies.clear()
+    assert client.post("/api/auth/login", json=pw).status_code == 401
+    assert client.post("/api/auth/refresh", json={"refresh_token": attacker.json()["refresh_token"]}).status_code == 401
+
+
 def test_email_already_linked_to_other_google_account(client):
     sign_in(client, google_token(sub="google-uid-1"))
     assert sign_in(client, google_token(sub="google-uid-2")).status_code == 409  # same email, other Google account

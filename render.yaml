@@ -34,6 +34,9 @@ services:
         sync: false              # push notifications: `python -m app.cli vapid-keys` (leave empty for off)
       - key: VAPID_PRIVATE_KEY
         sync: false
+      - key: CLOUDINARY_URL
+        sync: false              # car photos: cloudinary.com dashboard -> API keys (secret). Without it photos are
+                                 # lost on every deploy, because free Render instances have no permanent disk.
       - key: WEB_CONCURRENCY
         value: "1"               # free instances have 512 MB RAM
       - key: GOOGLE_CLIENT_ID

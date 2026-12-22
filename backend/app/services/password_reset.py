@@ -22,7 +22,7 @@ from app.core.config import settings
 from app.core.security import ensure_aware, hash_password, utcnow
 from app.models import PasswordResetToken, User
 from app.services import email
-from app.services.auth_service import AuthError, get_user_by_email, revoke_all_user_tokens
+from app.services.auth_service import AuthError, get_user_by_email, promote_if_listed_admin, revoke_all_user_tokens
 
 logger = logging.getLogger("carvypaar.reset")
 
@@ -76,6 +76,8 @@ def reset(db: Session, token: str, new_password: str) -> User:
         raise AuthError("This reset link is invalid or has expired. Ask for a new one.", status_code=400)
     row.used_at = utcnow()
     user.hashed_password = hash_password(new_password)
+    user.is_verified = True  # the link was emailed: this person controls the inbox
+    promote_if_listed_admin(user)
     db.commit()
     revoke_all_user_tokens(db, user.id)  # sign out everywhere: whoever had the old password is out
     return user

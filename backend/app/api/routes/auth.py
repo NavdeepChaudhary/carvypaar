@@ -134,9 +134,8 @@ def register(
         )
     except AuthError as exc:
         raise _http_error(exc) from None
-    if user.email in settings.admin_emails:
-        user.role = UserRole.ADMIN
-        db.commit()
+    # Never promotes to admin, even for an ADMIN_EMAILS address: nobody has proved they own this
+    # inbox yet. Signing in with Google, or an emailed password reset, proves it.
     loyalty_service.ensure_welcome(db, user)
     return _token_response(db, user, request, response)
 

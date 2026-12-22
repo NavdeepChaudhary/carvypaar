@@ -5,6 +5,10 @@ set -eu
 # Photo URLs point straight at this service (RENDER_EXTERNAL_URL, e.g. https://carvypaar-api.onrender.com).
 export PUBLIC_BASE_URL="${PUBLIC_BASE_URL:-${RENDER_EXTERNAL_URL:-http://localhost:${PORT:-10000}}}"
 
+if [ -z "${CLOUDINARY_URL:-}" ]; then
+  echo "WARNING: CLOUDINARY_URL isn't set, so uploaded photos will be LOST on the next deploy or restart." >&2
+fi
+
 echo "Applying database migrations..."
 alembic upgrade head
 

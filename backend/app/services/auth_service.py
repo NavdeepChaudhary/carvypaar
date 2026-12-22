@@ -1,6 +1,7 @@
 """Auth business logic, kept separate from HTTP concerns so it is easy to test."""
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
 from sqlalchemy import select, update
@@ -20,6 +21,8 @@ from app.core.security import (
 )
 from app.models import RefreshToken, User, UserRole
 
+logger = logging.getLogger("carvypaar.auth")
+
 
 class AuthError(Exception):
     """Domain error carrying an HTTP status code and a user-safe message."""
@@ -32,6 +35,25 @@ class AuthError(Exception):
 
 def get_user_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email.lower()))
+
+
+def promote_if_listed_admin(user: User) -> None:
+    """Make an ADMIN_EMAILS address an admin, but only once its owner has proved they control the
+    inbox (Google, Clerk or an emailed link). Typing an email into the sign-up form proves nothing."""
+    if user.is_verified and user.email in settings.admin_emails and user.role != UserRole.ADMIN:
+        logger.info("Promoting user %s to admin (ADMIN_EMAILS)", user.id)
+        user.role = UserRole.ADMIN
+
+
+def drop_unproven_password(db: Session, user: User) -> None:
+    """The real owner of an email just proved it, on an account whose email was never verified.
+    Whoever set its password may be someone else, so that password and its sessions stop working.
+    (The owner can set a new one from their profile.) Commits when it changes anything."""
+    if user.is_verified or user.hashed_password is None:
+        return
+    user.hashed_password = None
+    db.commit()
+    revoke_all_user_tokens(db, user.id)
 
 
 def register_user(
@@ -64,8 +86,7 @@ def authenticate(db: Session, email: str, password: str) -> User:
         raise AuthError("Incorrect email or password")
     if not user.is_active:
         raise AuthError("This account has been deactivated", status_code=403)
-    if user.email in settings.admin_emails and user.role != UserRole.ADMIN:
-        user.role = UserRole.ADMIN
+    promote_if_listed_admin(user)
     user.last_login_at = utcnow()
     db.commit()
     return user

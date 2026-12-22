@@ -40,6 +40,7 @@ from app.realtime import hub
 from app.services import auction_service
 from app.services.images import ImageValidationError
 from app.services.listing_service import ListingError
+from app.services.storage import StorageError
 
 logging.basicConfig(level=settings.LOG_LEVEL, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
 logger = logging.getLogger("carvypaar")
@@ -129,6 +130,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(ListingError)
     async def listing_error(_request: Request, exc: ListingError) -> JSONResponse:
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.exception_handler(StorageError)
+    async def storage_error(_request: Request, _exc: StorageError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": "Photos can't be saved right now. Please try again in a few minutes."})
 
     @app.exception_handler(ImageValidationError)
     async def image_error(_request: Request, exc: ImageValidationError) -> JSONResponse:

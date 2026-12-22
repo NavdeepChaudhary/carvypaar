@@ -61,6 +61,20 @@ class ModelUnavailable(RuntimeError):
     """No trained model on disk (or it couldn't be loaded)."""
 
 
+# Other names people type for cities the model knows. Unknown cities are treated as "not given".
+CITY_ALIASES = {
+    "bengaluru": "bangalore", "gurugram": "gurgaon", "new delhi": "delhi", "delhi ncr": "delhi", "bombay": "mumbai",
+    "navi mumbai": "mumbai", "calcutta": "kolkata", "madras": "chennai", "kochi": "ernakulam", "cochin": "ernakulam",
+    "prayagraj": "allahabad", "ayodhya": "faizabad",
+}
+
+
+def normalise_city(value: object) -> str:
+    """"Bengaluru, Karnataka" -> "bangalore"."""
+    city = normalise_text(str(value).split(",")[0])
+    return CITY_ALIASES.get(city, city)
+
+
 def normalise_text(value: object) -> str:
     """Must match ml/carvypaar_ml/schema.py:normalise_text."""
     if value is None:
@@ -179,6 +193,7 @@ class PricePredictor:
             if hasattr(value, "value"):  # enums
                 value = value.value
             row[col] = normalise_text(value) if col in CATEGORICAL else int(value)
+        row["location"] = normalise_city(row["location"])
         names = self.meta().get("names")
         if names:  # newer models store how they named makes/models; older ones used plain text
             row["make"], row["model"] = canonical_names(features["make"], features["model"], names)

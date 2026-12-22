@@ -36,8 +36,8 @@ const csp = [
   `style-src 'self' 'unsafe-inline'${GOOGLE}`,
   `frame-src 'self'${GOOGLE} https://www.google.com https://recaptcha.google.com`, // Google sign-in, reCAPTCHA
   "worker-src 'self' blob:", // the service worker (offline + push notifications)
-  // Profile photos: Google's (new sign-ins) and Clerk's (accounts made before the switch).
-  `img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://img.clerk.com${apiOrigin}`,
+  // Car photos: Cloudinary (or the API's own /uploads). Profile photos: Google's (new sign-ins) and Clerk's (accounts made before the switch).
+  `img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://img.clerk.com https://res.cloudinary.com${apiOrigin}`,
   "font-src 'self'",
   `connect-src 'self'${apiOrigin}${wsOrigin}${GOOGLE}${isDev ? " ws://localhost:3000 ws://127.0.0.1:3000" : ""}`,
   "frame-ancestors 'none'",

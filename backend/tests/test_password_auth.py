@@ -1,8 +1,10 @@
 """Email + password sign-up and sign-in on the website: confirm password, captcha, lockout,
 generic errors, and setting/changing a password from the profile."""
 import pytest
+from sqlalchemy import select
 
 from app.core.config import settings
+from app.models import User
 from app.services import captcha
 from tests.conftest import auth_header
 
@@ -72,9 +74,20 @@ def test_lockout_after_repeated_failures(client, monkeypatch):
     assert locked.status_code == 429 and "Try again" in locked.json()["detail"]
 
 
-def test_admin_emails_are_promoted(client, monkeypatch):
+def test_typing_an_admin_email_never_makes_an_admin(client, monkeypatch):
     monkeypatch.setattr(settings, "ADMIN_EMAILS", "asha@example.com")
-    assert sign_up(client).json()["user"]["role"] == "admin"
+    assert sign_up(client).json()["user"]["role"] == "buyer"
+    body = login(client).json()  # nor does signing in again
+    assert body["user"]["role"] == "buyer"
+    assert client.get("/api/admin/stats", headers=auth_header(body["access_token"])).status_code == 403
+
+
+def test_verified_admin_email_is_promoted_on_password_sign_in(client, db_session, monkeypatch):
+    sign_up(client)
+    db_session.scalar(select(User).where(User.email == "asha@example.com")).is_verified = True
+    db_session.commit()
+    monkeypatch.setattr(settings, "ADMIN_EMAILS", "asha@example.com")
+    assert login(client).json()["user"]["role"] == "admin"
 
 
 def test_captcha_is_required_when_configured(client, monkeypatch):

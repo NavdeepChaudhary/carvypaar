@@ -150,3 +150,11 @@ def test_smtp_sender(monkeypatch):
     email.send("you@example.com", "Hi", "text", "<p>html</p>")
     assert calls == [("connect", "smtp.gmail.com", 587), ("starttls",), ("login", "me@gmail.com"),
                      ("send", "you@example.com", "CarVypaar <me@gmail.com>", True)]
+
+
+def test_reset_link_proves_the_inbox_so_admin_emails_are_promoted(client, outbox, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_EMAILS", "asha@example.com")
+    assert sign_up(client).json()["user"]["role"] == "buyer"
+    forgot(client)
+    user = reset(client, link_token(outbox[-1][2])).json()["user"]
+    assert user["role"] == "admin" and user["is_verified"] is True

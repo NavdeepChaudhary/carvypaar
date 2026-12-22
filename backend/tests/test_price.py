@@ -188,3 +188,32 @@ def test_api_names_cars_exactly_like_training():
         expected = (expected_make, names.canonical_model(expected_make, model))
         assert price_service.canonical_names(make, model, names.tables()) == expected, (make, model)
     assert price_service.canonical_names("Maruti Suzuki", "Swift Dzire", names.tables()) == ("marutisuzuki", "dzire")
+
+
+def test_future_years_are_refused(client):
+    from datetime import date
+
+    body = {"make": "Hyundai", "model": "Creta", "mileage": 28000, "fuel_type": "diesel", "transmission": "manual",
+            "body_type": "suv", "condition": "good", "location": "Pune"}
+    newest = date.today().year + 1
+    assert client.post("/api/predict-price", json={**body, "year": newest}).status_code != 422
+    late = client.post("/api/predict-price", json={**body, "year": newest + 1})
+    assert late.status_code == 422 and str(newest) in late.text
+
+
+def test_city_names():
+    from app.services.price_service import normalise_city
+
+    assert normalise_city("Bengaluru, Karnataka") == normalise_city(" bangalore ") == "bangalore"
+    assert normalise_city("Pune") == "pune"
+
+
+def test_shipped_model_uses_the_city():
+    from app.core.config import _REPO_ROOT
+    from app.services.price_service import PricePredictor
+
+    p = PricePredictor(_REPO_ROOT / "ml" / "models" / "price_model.joblib")
+    car = {"make": "Hyundai", "model": "Creta", "year": 2021, "mileage": 35000, "fuel_type": "petrol",
+           "transmission": "manual", "body_type": "suv", "condition": "good"}
+    prices = {c: p.predict_rows([p._row({**car, "location": c})])[0].estimate for c in ("Bengaluru", "Delhi", "Kolkata")}
+    assert len(set(prices.values())) == 3 and prices["Bengaluru"] > prices["Kolkata"]

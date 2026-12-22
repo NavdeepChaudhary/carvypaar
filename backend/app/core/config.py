@@ -115,7 +115,11 @@ class Settings(BaseSettings):
     RATE_LIMIT_STORAGE_URI: str = "memory://"
 
     # --- File storage ---
-    STORAGE_BACKEND: Literal["local"] = "local"
+    # "local" keeps photos on this server's disk (needs a permanent disk: Render's free plan wipes
+    # it on every deploy). "cloudinary" keeps them in the cloud. Unset = cloudinary when CLOUDINARY_URL is set.
+    STORAGE_BACKEND: Literal["local", "cloudinary"] | None = None
+    # From the Cloudinary dashboard -> API keys: cloudinary://<api_key>:<api_secret>@<cloud_name>
+    CLOUDINARY_URL: str | None = None
     UPLOAD_DIR: str = "uploads"
     PUBLIC_BASE_URL: str = "http://localhost:8000"
     MAX_UPLOAD_MB: int = 8
@@ -190,6 +194,10 @@ class Settings(BaseSettings):
         if self.RATE_LIMIT_STORAGE_URI == "memory://" and self.REDIS_URL:
             return self.REDIS_URL
         return self.RATE_LIMIT_STORAGE_URI
+
+    @property
+    def storage_backend(self) -> str:
+        return self.STORAGE_BACKEND or ("cloudinary" if self.CLOUDINARY_URL else "local")
 
     @property
     def is_sqlite(self) -> bool:

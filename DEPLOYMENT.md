@@ -99,6 +99,7 @@ The backend refuses to start in production with unsafe settings: a weak `SECRET_
 | `LOGIN_LOCKOUT_ATTEMPTS` / `LOGIN_LOCKOUT_MINUTES` | 5 / 15 | Per email + IP |
 | `RATE_LIMIT_DEFAULT` | 200/minute | Per IP. Auth routes have tighter limits |
 | `MAX_UPLOAD_MB` / `MAX_IMAGES_PER_LISTING` | 8 / 10 | The upload request cap is derived from these |
+| `CLOUDINARY_URL` | – | Keeps photos in Cloudinary. Needed on hosts without a permanent disk (Render free); the Docker setup here has a volume and doesn't need it |
 | `MAX_JSON_BODY_KB` | 512 | Larger non-upload bodies get 413 |
 | `WEB_CONCURRENCY` | 1 (2 in prod compose) | API worker processes. More than 1 requires `REDIS_URL` |
 | `FORWARDED_ALLOW_IPS` | 127.0.0.1 | Proxies trusted for `X-Forwarded-For`. `*` only when the API isn't publicly reachable |

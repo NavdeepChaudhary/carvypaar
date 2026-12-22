@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -17,7 +18,7 @@ Confidence = Literal["high", "medium", "low"]
 class PricePredictRequest(BaseModel):
     make: str = Field(min_length=1, max_length=60)
     model: str = Field(min_length=1, max_length=60)
-    year: int = Field(ge=1990, le=2100)
+    year: int = Field(ge=1990)
     mileage: int = Field(ge=0, le=2_000_000)
     fuel_type: FuelType
     transmission: Transmission
@@ -25,6 +26,14 @@ class PricePredictRequest(BaseModel):
     condition: CarCondition
     location: str = Field(min_length=2, max_length=120)
     asking_price: Decimal | None = Field(default=None, gt=0, le=MAX_PRICE, max_digits=12, decimal_places=2)
+
+    @field_validator("year")
+    @classmethod
+    def _not_in_the_future(cls, v: int) -> int:
+        newest = date.today().year + 1  # next year's models go on sale early
+        if v > newest:
+            raise ValueError(f"Enter a year between 1990 and {newest}")
+        return v
 
     @field_validator("make", "model", "location", mode="before")
     @classmethod

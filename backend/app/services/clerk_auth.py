@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import utcnow
 from app.models import User, UserRole
-from app.services.auth_service import AuthError
+from app.services.auth_service import AuthError, drop_unproven_password, promote_if_listed_admin
 
 logger = logging.getLogger("carvypaar.clerk")
 
@@ -148,6 +148,7 @@ def sign_in_with_clerk(db: Session, token: str) -> User:
         if user is not None:
             if user.clerk_user_id and user.clerk_user_id != clerk_id:
                 raise AuthError("This email is linked to a different account", status_code=409)
+            drop_unproven_password(db, user)
             user.clerk_user_id = clerk_id  # link the existing account (keeps its role, listings, bids)
         else:
             user = User(
@@ -166,9 +167,7 @@ def sign_in_with_clerk(db: Session, token: str) -> User:
     if not user.is_active:
         db.rollback()
         raise AuthError("This account has been deactivated", status_code=403)
-    if user.email in settings.admin_emails and user.role != UserRole.ADMIN:
-        logger.info("Promoting %s to admin (ADMIN_EMAILS)", user.id)
-        user.role = UserRole.ADMIN
+    promote_if_listed_admin(user)
     user.last_login_at = utcnow()
     try:
         db.commit()
