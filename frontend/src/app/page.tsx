@@ -40,7 +40,7 @@ const FEATURES = [
   {
     icon: Car,
     title: "Buy and sell",
-    body: "List your car in minutes with up to 10 photos. Filter thousands of cars by make, price, mileage and more.",
+    body: "List your car in minutes with up to 10 photos. Filter cars by make, price, mileage and more.",
   },
   {
     icon: Gavel,

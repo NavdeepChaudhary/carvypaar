@@ -75,7 +75,7 @@ export function Hero() {
               className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-ink"
             >
               <span className="h-2 w-2 animate-pulse-glow rounded-full bg-accent" aria-hidden />
-              Live auctions every day
+              Buy, sell and bid online
             </motion.p>
 
             <motion.h1

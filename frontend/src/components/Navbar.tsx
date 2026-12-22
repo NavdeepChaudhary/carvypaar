@@ -27,7 +27,7 @@ const NAV_LINKS: { href: string; label: string }[] = [
 ];
 
 const TOP_BAR = [
-  { icon: Gavel, text: "Live auctions every day" },
+  { icon: Gavel, text: "Live online auctions" },
   { icon: Gauge, text: "AI price check on every listing" },
   { icon: BadgeCheck, text: "Verified listings only" },
 ];
@@ -130,7 +130,7 @@ export function Navbar() {
           scrolled ? "border-line shadow-card" : "border-transparent",
         )}
       >
-        <nav className="container-page flex h-16 items-center justify-between gap-4 lg:h-[72px]" aria-label="Main">
+        <nav className="container-page flex h-16 items-center justify-between gap-2 sm:gap-4 lg:h-[72px]" aria-label="Main">
           <Logo />
 
           <ul className="hidden items-center xl:flex">

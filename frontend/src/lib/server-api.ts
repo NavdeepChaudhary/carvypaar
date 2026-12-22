@@ -9,29 +9,52 @@ import type { AuctionDetail, DealershipPublic, ListingCard, ListingDetail, Page 
 const API_BASE = (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const TIMEOUT_MS = 3000;
 
-async function getJson<T>(path: string, revalidate: number): Promise<T | null> {
+/** `missing` is true only when the API itself says "no such thing" (404). A slow, sleeping or
+ *  broken API is not the same: the page must still load and let the browser try. */
+interface Lookup<T> {
+  data: T | null;
+  missing: boolean;
+}
+
+async function lookup<T>(path: string, revalidate: number): Promise<Lookup<T>> {
   // Relative URLs can't be fetched on the server, and the static preview has no backend.
-  if (IS_STATIC_EXPORT || !/^https?:\/\//.test(API_BASE)) return null;
+  if (IS_STATIC_EXPORT || !/^https?:\/\//.test(API_BASE)) return { data: null, missing: false };
   try {
     const res = await fetch(`${API_BASE}/api${path}`, {
       next: { revalidate },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { accept: "application/json" },
     });
-    return res.ok ? ((await res.json()) as T) : null;
+    return { data: res.ok ? ((await res.json()) as T) : null, missing: res.status === 404 };
   } catch {
-    return null;
+    return { data: null, missing: false };
   }
+}
+
+async function getJson<T>(path: string, revalidate: number): Promise<T | null> {
+  return (await lookup<T>(path, revalidate)).data;
+}
+
+const listingPath = (id: string) => `/listings/${id}`;
+const auctionPath = (id: string) => `/auctions/${id}`;
+
+/** True when there is certainly no public car at this address, so the page should answer 404. */
+export async function listingIsMissing(id: string): Promise<boolean> {
+  return !/^\d+$/.test(id) || (await lookup(listingPath(id), 600)).missing;
+}
+
+export async function auctionIsMissing(id: string): Promise<boolean> {
+  return !/^\d+$/.test(id) || (await lookup(auctionPath(id), 120)).missing;
 }
 
 export function getListing(id: string): Promise<ListingDetail | null> {
   if (!/^\d+$/.test(id)) return Promise.resolve(null);
-  return getJson<ListingDetail>(`/listings/${id}`, 600);
+  return getJson<ListingDetail>(listingPath(id), 600);
 }
 
 export function getAuction(id: string): Promise<AuctionDetail | null> {
   if (!/^\d+$/.test(id)) return Promise.resolve(null);
-  return getJson<AuctionDetail>(`/auctions/${id}`, 120);
+  return getJson<AuctionDetail>(auctionPath(id), 120);
 }
 
 export function getDealer(slug: string): Promise<DealershipPublic | null> {

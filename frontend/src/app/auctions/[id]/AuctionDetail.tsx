@@ -107,14 +107,15 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
-        <div className="min-w-0 space-y-8">
-          <Gallery images={car.images} title={car.title} />
-          <CarDetails car={car} />
+      {/* Phones: photos, then the bid panel, then specs. From lg up: two columns. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-8">
+          <div className="order-1 min-w-0"><Gallery images={car.images} title={car.title} /></div>
+          <div className="order-3 min-w-0 space-y-8"><CarDetails car={car} /></div>
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:h-fit">
-          <div className={clsx("glass relative overflow-hidden rounded-2xl p-6", live && "border-accent/50 shadow-glow")}>
+        <aside className="contents lg:sticky lg:top-24 lg:block lg:h-fit lg:space-y-6">
+          <div className={clsx("glass relative order-2 min-w-0 overflow-hidden rounded-2xl p-6", live && "border-accent/50 shadow-glow")}>
             <div className="neon-line absolute inset-x-6 top-0" aria-hidden />
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -156,6 +157,7 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
             )}
           </div>
 
+          <div className="order-4 min-w-0 space-y-6">
           {car.price_insight && (
             <PriceInsightPanel insight={car.price_insight} askingPrice={auction.current_price ?? auction.starting_price} isAuction />
           )}
@@ -165,6 +167,7 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
               Bid history <span className="text-xs font-normal normal-case text-muted">{auction.bid_count} total</span>
             </h2>
             <BidHistory bids={bids} meId={user?.id} />
+          </div>
           </div>
         </aside>
       </div>

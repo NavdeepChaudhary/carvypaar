@@ -156,8 +156,10 @@ export default function CarDetailPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Back to all cars
       </Link>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="min-w-0 space-y-8">
+      {/* Phones: photos, then price and actions, then specs. From lg up: two columns. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-8">
+          <div className="order-1 min-w-0 space-y-8">
           {car.is_owner && (car.status === "pending" || car.status === "rejected") && (
             <div role="status" className={clsx("rounded-2xl border p-4 text-sm",
               car.status === "pending" ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400" : "border-accent/40 bg-accent/10 text-ink")}>
@@ -180,12 +182,15 @@ export default function CarDetailPage() {
           {view === "spin" && car.images.length >= 3
             ? <Spin360 images={car.images} title={car.title} />
             : <Gallery images={car.images} title={car.title} />}
+          </div>
 
-          <CarDetails car={car} />
+          <div className="order-3 min-w-0 space-y-8">
+            <CarDetails car={car} />
+          </div>
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:h-fit">
-          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="glass relative overflow-hidden rounded-2xl p-6">
+        <aside className="contents lg:sticky lg:top-24 lg:block lg:h-fit lg:space-y-6">
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="glass relative order-2 min-w-0 overflow-hidden rounded-2xl p-6">
             <div className="neon-line absolute inset-x-6 top-0" aria-hidden />
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -269,6 +274,7 @@ export default function CarDetailPage() {
             </div>
           </motion.div>
 
+          <div className="order-4 min-w-0 space-y-6">
           {car.price_insight && <PriceInsightPanel insight={car.price_insight} askingPrice={car.price} />}
 
           {car.inspection && <CertifiedPanel inspection={car.inspection} />}
@@ -321,6 +327,7 @@ export default function CarDetailPage() {
               Never pay before seeing the car in person. Keep conversations on CarVypaar.
             </p>
           </motion.div>
+          </div>
         </aside>
       </div>
 

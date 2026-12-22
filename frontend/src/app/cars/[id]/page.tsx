@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { jsonLdString, listingJsonLd, listingMetadata } from "@/lib/seo";
-import { getListing } from "@/lib/server-api";
+import { getListing, listingIsMissing } from "@/lib/server-api";
 
 import CarDetail from "./CarDetail";
 
@@ -31,6 +32,7 @@ async function StructuredData({ id }: { id: string }) {
 
 export default async function Page({ params }: Props) {
   const { id } = await params;
+  if (await listingIsMissing(id)) notFound(); // a real 404 for search engines; see not-found.tsx
   return (
     <>
       <Suspense fallback={null}>
