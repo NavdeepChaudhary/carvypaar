@@ -76,6 +76,59 @@ export function extractMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
+// ---- Waking server -------------------------------------------------------------------
+// The API's free host puts it to sleep when idle. For up to about a minute after the first
+// request, the host answers for it: 502/503/504, or a 429 of its own.
+
+/** How long requests keep retrying while the API server wakes from sleep. */
+const WAKE_TIMEOUT_MS = 90_000;
+
+/** True for the errors a sleeping or still-booting server gives. Our own rate limit is also a
+ *  429, but it has a JSON body: that one means "slow down", so it must not be retried. */
+export function isWakingUp(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  if (err.status === 429) return !(err.details && typeof err.details === "object");
+  return err.status === 502 || err.status === 503 || err.status === 504;
+}
+
+let wakingCount = 0;
+const wakeListeners = new Set<(waking: boolean) => void>();
+
+/** Hear when requests start (true) and stop (false) waiting for the server to wake. */
+export function onServerWaking(listener: (waking: boolean) => void): () => void {
+  wakeListeners.add(listener);
+  if (wakingCount > 0) listener(true);
+  return () => {
+    wakeListeners.delete(listener);
+  };
+}
+
+/** Retry `run` while the server wakes. Only for requests that are safe to send again. */
+export async function whileWaking<T>(
+  run: () => Promise<T>,
+  { retryIf = isWakingUp, signal }: { retryIf?: (err: unknown) => boolean; signal?: AbortSignal | null } = {},
+): Promise<T> {
+  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+  let waiting = false;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await run();
+      } catch (err) {
+        if (!retryIf(err) || signal?.aborted || Date.now() > deadline) throw err;
+        if (!waiting) {
+          waiting = true;
+          if (++wakingCount === 1) wakeListeners.forEach((l) => l(true));
+        }
+        await new Promise((r) => setTimeout(r, Math.min(2_000 * 2 ** attempt, 8_000)));
+        if (signal?.aborted) throw err;
+      }
+    }
+  } finally {
+    if (waiting && --wakingCount === 0) wakeListeners.forEach((l) => l(false));
+  }
+}
+
 // A single in-flight refresh shared by all callers. Without this, parallel 401s
 // (or React StrictMode's double effects) would race and trip reuse detection.
 let refreshPromise: Promise<AuthResponse | null> | null = null;
@@ -83,11 +136,9 @@ let refreshPromise: Promise<AuthResponse | null> | null = null;
 export function refreshSession(): Promise<AuthResponse | null> {
   if (STATIC_DEMO) return Promise.resolve(null); // no backend in the Pages preview
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API_URL}/api/auth/refresh`, { method: "POST", credentials: "include" })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        return (await res.json()) as AuthResponse;
-      })
+    // Without the retry, a sleeping server would look like "signed out".
+    refreshPromise = whileWaking(() =>
+      apiRequest<AuthResponse>("/api/auth/refresh", { method: "POST", auth: false }))
       .catch(() => null)
       .then((session) => {
         accessToken = session?.access_token ?? null;
@@ -107,7 +158,15 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   auth?: boolean;
 }
 
-export async function apiFetch<T>(path: string, options: RequestOptions = {}, retried = false): Promise<T> {
+/** Call the API. Reads wait for a sleeping server to wake; writes fail straight away, since
+ *  sending them twice could repeat the action (sign-in opts in through `whileWaking`). */
+export function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const isRead = !options.method || options.method.toUpperCase() === "GET";
+  if (!isRead) return apiRequest<T>(path, options);
+  return whileWaking(() => apiRequest<T>(path, options), { signal: options.signal });
+}
+
+async function apiRequest<T>(path: string, options: RequestOptions = {}, retried = false): Promise<T> {
   if (STATIC_DEMO) throw new ApiError(DEMO_MESSAGE, 0);
   const { body, auth = true, headers, ...rest } = options;
   const finalHeaders = new Headers(headers);
@@ -129,7 +188,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}, re
 
   if (res.status === 401 && auth && !retried && !path.startsWith("/api/auth/")) {
     const session = await refreshSession();
-    if (session) return apiFetch<T>(path, options, true);
+    if (session) return apiRequest<T>(path, options, true);
   }
 
   if (res.status === 204) return undefined as T;

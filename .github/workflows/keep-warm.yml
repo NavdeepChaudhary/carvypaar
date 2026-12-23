@@ -7,8 +7,9 @@ name: Keep API awake
 # Render's 750 free instance hours a month.
 #
 # GitHub runs scheduled jobs on a best-effort basis (they can start late at busy
-# times) and pauses them after 60 days without repository activity, so the site
-# still retries while the server wakes; this just makes that rare.
+# times, in practice hours apart) and pauses them after 60 days without repository
+# activity, so don't rely on this alone: point an uptime monitor at the same address,
+# or use a paid instance. The site also retries while the server wakes.
 
 on:
   schedule:
@@ -23,4 +24,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Ping the API health check
-        run: curl --fail --silent --show-error --max-time 90 --retry 2 --retry-delay 5 https://carvypaar-api.onrender.com/api/health
+        run: curl --fail --silent --show-error --max-time 60 --retry 10 --retry-delay 10 --retry-all-errors https://carvypaar-api.onrender.com/api/health
