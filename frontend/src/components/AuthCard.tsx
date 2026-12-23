@@ -157,7 +157,7 @@ export function AuthCard({
           <div className="relative hidden min-h-[600px] flex-col overflow-hidden bg-navy p-10 text-white lg:flex">
             <div aria-hidden className="absolute inset-0 bg-cover bg-center opacity-60" style={{ backgroundImage: `url(${BG})` }} />
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-navy via-navy/80 to-navy/30" />
-            <div className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-accent">
+            <div className="relative flex items-center gap-2 text-xs font-semibold text-accent">
               <span className="h-2 w-2 rounded-full bg-accent motion-safe:animate-pulse-glow" /> Engine on
             </div>
             <div className="relative mt-8 flex items-center justify-center gap-2 xl:gap-4">
@@ -202,7 +202,7 @@ export function AuthCard({
 
           {/* Form */}
           <div className="p-6 sm:p-10">
-            <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-ink">
+            <span className="inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-[11px] font-semibold text-ink">
               <KeyRound className="h-3.5 w-3.5" aria-hidden /> {eyebrow}
             </span>
             <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight">{title}</h1>

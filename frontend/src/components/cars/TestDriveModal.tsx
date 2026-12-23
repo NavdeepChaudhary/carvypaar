@@ -92,7 +92,7 @@ export function TestDriveModal({ car, open, onClose }: { car: ListingDetail; ope
       description={<>{car.dealership ? car.dealership.name : "The seller"} will confirm the time. Location: {car.location}.</>}>
       <form onSubmit={submit} className="space-y-5">
         <fieldset>
-          <legend className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Day</legend>
+          <legend className="text-xs font-semibold text-muted">Day</legend>
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {days.map((d) => (
               <button key={d.value} type="button" aria-pressed={day === d.value} onClick={() => setDay(d.value)}
@@ -106,7 +106,7 @@ export function TestDriveModal({ car, open, onClose }: { car: ListingDetail; ope
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Time</legend>
+          <legend className="text-xs font-semibold text-muted">Time</legend>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {SLOTS.map((s) => (
               <button key={s} type="button" disabled={!free(s)} aria-pressed={slot === s} onClick={() => setSlot(s)}

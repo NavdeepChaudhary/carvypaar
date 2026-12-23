@@ -21,7 +21,7 @@ slowapi>=0.1.9,<0.2
 pywebpush>=2.0,<3  # phone/desktop notifications (Web Push)
 
 # --- Images (used from Phase 2 for upload validation) ---
-Pillow>=11.0
+Pillow>=13.0  # 13.0 fixes critical JPEG decoder flaws (photos come from the public)
 
 # --- ML inference (price predictor, Phase 4) ---
 # scikit-learn MUST match ml/requirements.txt exactly (pickled model compatibility).

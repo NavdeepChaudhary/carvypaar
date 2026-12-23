@@ -121,7 +121,7 @@ export function Speedometer({ value, low, high, marker }: SpeedometerProps) {
         <circle cx={CX} cy={CY} r={12} fill="rgb(var(--surface))" stroke="#ffc107" strokeWidth={3} />
       </svg>
       <figcaption className="-mt-10 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-muted">AI estimate</p>
+        <p className="text-[11px] font-semibold text-muted">AI estimate</p>
         <p className="font-display text-4xl font-extrabold tabular-nums text-fg">
           {formatPrice(display)}
         </p>

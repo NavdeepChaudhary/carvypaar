@@ -19,8 +19,8 @@ export function RecentlyViewed() {
   if (!cars.length) return null;
   return (
     <section className="container-page py-12" aria-labelledby="recent-title">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Pick up where you left off</p>
-      <h2 id="recent-title" className="mt-2 font-display text-2xl font-extrabold uppercase sm:text-3xl">Recently viewed</h2>
+      <p className="text-xs font-semibold text-ink">Pick up where you left off</p>
+      <h2 id="recent-title" className="mt-2 font-display text-2xl font-extrabold sm:text-3xl">Recently viewed</h2>
       <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {cars.slice(0, 4).map((car, i) => <CarCard key={car.id} car={car} index={i} />)}
       </div>

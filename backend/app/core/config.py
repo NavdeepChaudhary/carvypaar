@@ -72,7 +72,8 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     EMAIL_FROM: str | None = None  # the sender address people see (must be allowed by the provider)
     PASSWORD_RESET_MINUTES: int = 30
-    # The website's address, for links in emails. Defaults to the first CORS origin.
+    # The website's address, e.g. https://carvaypaar.com: used for links in emails, and allowed as a
+    # browser origin (with and without www). Defaults to the first CORS origin.
     SITE_URL: str | None = None
     # Clerk: still used by the mobile app's sign-in.
     CLERK_PUBLISHABLE_KEY: str | None = None
@@ -169,7 +170,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        """CORS_ORIGINS, plus SITE_URL with and without "www." (so a new domain needs one setting)."""
+        origins = [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        if self.SITE_URL:
+            scheme, _, host = self.SITE_URL.strip().rstrip("/").partition("://")
+            bare = host.removeprefix("www.")
+            origins += [f"{scheme}://{bare}", f"{scheme}://www.{bare}"]
+        return list(dict.fromkeys(origins))
 
     @property
     def site_url(self) -> str:

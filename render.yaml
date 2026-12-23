@@ -26,6 +26,8 @@ services:
           property: connectionString
       - key: CORS_ORIGINS
         sync: false              # your Vercel URL (https://...vercel.app); Render asks for it on first deploy
+      - key: SITE_URL
+        sync: false              # https://carvaypaar.com, once that domain opens the site (reset emails link to it)
       - key: REQUIRE_LISTING_APPROVAL
         value: "true"
       - key: VERIFIED_DEALERS_SKIP_APPROVAL

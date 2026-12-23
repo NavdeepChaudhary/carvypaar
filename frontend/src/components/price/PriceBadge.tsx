@@ -23,8 +23,8 @@ export function PriceBadge({
     <span
       title={title}
       className={clsx(
-        "inline-flex items-center gap-1 rounded-full font-bold uppercase tracking-wider backdrop-blur",
-        size === "sm" ? "px-2.5 py-1 text-[10px]" : "px-3 py-1.5 text-xs",
+        "inline-flex items-center gap-1 rounded-full font-bold backdrop-blur",
+        size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-xs",
         style.className,
         className,
       )}

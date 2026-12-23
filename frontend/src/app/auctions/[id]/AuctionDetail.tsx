@@ -86,7 +86,7 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
             : auction.status === "cancelled" ? <Ban className="h-8 w-8 shrink-0 text-muted" aria-hidden />
             : <Gavel className="h-8 w-8 shrink-0 text-ink" aria-hidden />}
           <div>
-            <p className="font-display text-lg font-bold uppercase">
+            <p className="font-display text-lg font-bold">
               {auction.status === "cancelled" ? "Auction cancelled"
                 : iWon ? "You won!"
                 : auction.winner_id ? `Sold for ${formatPrice(auction.final_price ?? 0)}`
@@ -119,7 +119,7 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
             <div className="neon-line absolute inset-x-6 top-0" aria-hidden />
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink">
+                <p className="flex items-center gap-2 text-xs font-semibold text-ink">
                   {live && <span className="h-2 w-2 animate-ping rounded-full bg-accent" aria-hidden />}
                   {live ? "Live auction" : upcoming ? "Upcoming auction" : "Auction"}
                 </p>
@@ -163,7 +163,7 @@ function LiveAuction({ initial }: { initial: AuctionDetail }) {
           )}
 
           <div className="glass rounded-2xl p-6">
-            <h2 className="mb-4 flex items-center justify-between font-display text-sm font-bold uppercase tracking-wide">
+            <h2 className="mb-4 flex items-center justify-between font-display text-sm font-bold">
               Bid history <span className="text-xs font-normal normal-case text-muted">{auction.bid_count} total</span>
             </h2>
             <BidHistory bids={bids} meId={user?.id} />

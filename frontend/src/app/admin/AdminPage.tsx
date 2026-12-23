@@ -49,7 +49,7 @@ function Admin() {
     <div className="container-page pb-20 pt-10">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-accent/60 pb-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Admin</p>
+          <p className="text-xs font-semibold text-ink">Admin</p>
           <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Admin Dashboard</h1>
         </div>
         <Link href="/" className="text-sm font-semibold text-ink hover:underline">← Back to home</Link>

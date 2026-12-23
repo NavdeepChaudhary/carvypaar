@@ -119,7 +119,7 @@ export function Navbar() {
             ))}
           </ul>
           <Link href="/price-check" className="font-semibold text-accent hover:underline">
-            What&apos;s my car worth? →
+            What&apos;s my car worth?
           </Link>
         </div>
       </div>
@@ -142,12 +142,19 @@ export function Navbar() {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "relative whitespace-nowrap px-2.5 py-2 text-sm font-semibold uppercase tracking-wide transition-colors hover:text-ink",
+                      "relative whitespace-nowrap px-2.5 py-2 text-[15px] font-semibold transition-colors hover:text-ink",
                       active ? "text-ink" : "text-fg/80",
                     )}
                   >
                     {link.label}
-                    {active && <span aria-hidden className="absolute inset-x-2.5 -bottom-0.5 h-0.5 rounded-full bg-accent" />}
+                    {active && (
+                      <motion.span
+                        layoutId="nav-underline"
+                        aria-hidden
+                        className="absolute inset-x-2.5 -bottom-0.5 h-0.5 rounded-full bg-accent"
+                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                      />
+                    )}
                   </Link>
                 </li>
               );

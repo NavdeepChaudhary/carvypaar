@@ -96,7 +96,7 @@ export function AuctionSettings({
   return (
     <section className="glass space-y-5 rounded-2xl p-6" aria-labelledby="auction-heading">
       <div>
-        <h2 id="auction-heading" className="font-display text-lg font-bold uppercase tracking-wide">Auction settings</h2>
+        <h2 id="auction-heading" className="font-display text-lg font-bold">Auction settings</h2>
         <p className="mt-1 text-sm text-muted">The asking price above becomes the starting bid.</p>
       </div>
 
@@ -126,7 +126,7 @@ export function AuctionSettings({
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted">Start</legend>
+        <legend className="mb-2 text-xs font-semibold text-muted">Start</legend>
         <div className="grid grid-cols-2 gap-3" role="radiogroup">
           {(["now", "scheduled"] as const).map((mode) => (
             <button key={mode} type="button" role="radio" aria-checked={value.startMode === mode}

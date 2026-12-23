@@ -68,11 +68,11 @@ export default function EditListingPage() {
       <Link href={`/cars/${car.id}`} className="mb-6 inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Back to listing
       </Link>
-      <h1 className="font-display text-3xl font-extrabold uppercase sm:text-4xl">Edit listing</h1>
+      <h1 className="font-display text-3xl font-extrabold sm:text-4xl">Edit listing</h1>
 
       <section className="glass mt-8 space-y-5 rounded-2xl p-6" aria-labelledby="photos-heading">
         <div>
-          <h2 id="photos-heading" className="font-display text-lg font-bold uppercase tracking-wide">Photos</h2>
+          <h2 id="photos-heading" className="font-display text-lg font-bold">Photos</h2>
           <p className="mt-1 text-sm text-muted">Changes to photos save instantly. The first photo is the cover.</p>
         </div>
         <RemotePhotoManager listingId={car.id} images={car.images} onChange={(images) => setCar({ ...car, images })} />

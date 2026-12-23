@@ -32,19 +32,19 @@ export function CarCard({ car, index = 0, showStatus, onFavoriteChange, footer }
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 8) * 0.05, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="glass group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-glow"
+      className="glass group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:border-accent hover:shadow-lift"
     >
       <Link href={car.auction_id ? `/auctions/${car.auction_id}` : `/cars/${car.id}`} className="flex flex-1 flex-col focus-visible:ring-inset">
         <div className="relative aspect-[16/10] overflow-hidden">
           <CarImage
             src={car.cover_image}
             alt={car.title}
-            className="h-full w-full transition-transform duration-700 group-hover:scale-110"
+            className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden />
           <div className="absolute left-3 right-16 top-3 flex flex-wrap gap-2">
             {showStatus && (
-              <span className={clsx("rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur", status.className)}>
+              <span className={clsx("rounded-full px-2.5 py-1 text-xs font-bold backdrop-blur", status.className)}>
                 {status.label}
               </span>
             )}
@@ -52,17 +52,17 @@ export function CarCard({ car, index = 0, showStatus, onFavoriteChange, footer }
               <PriceBadge rating={car.price_rating} estimate={car.estimated_price} />
             )}
             {car.listing_type === "auction" && (
-              <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-on-accent">
+              <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">
                 Auction
               </span>
             )}
             {car.is_featured && (
-              <span className="flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <span className="flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-xs font-bold text-white">
                 <Sparkles className="h-3 w-3 text-accent" aria-hidden /> Featured
               </span>
             )}
             {car.is_certified && (
-              <span className="flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <span className="flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white">
                 <ShieldCheck className="h-3 w-3" aria-hidden /> Certified
               </span>
             )}
@@ -76,7 +76,7 @@ export function CarCard({ car, index = 0, showStatus, onFavoriteChange, footer }
         </div>
 
         <div className="flex flex-1 flex-col p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink">{car.year} · {car.make}</p>
+          <p className="text-sm font-medium text-muted">{car.year} {car.make}</p>
           <h3 className="mt-1 line-clamp-1 text-base font-semibold" title={car.title}>
             {car.title}
           </h3>

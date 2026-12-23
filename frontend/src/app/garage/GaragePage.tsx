@@ -52,8 +52,8 @@ function Garage() {
     <div className="container-page pb-20 pt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Dashboard</p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold uppercase sm:text-4xl">My garage</h1>
+          <p className="text-xs font-semibold text-ink">Dashboard</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">My garage</h1>
         </div>
         <Link href="/dealer" className="flex h-10 items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold hover:border-accent hover:text-ink">
           <Store className="h-4 w-4" aria-hidden /> Dealer portal

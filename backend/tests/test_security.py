@@ -192,3 +192,13 @@ def test_realtime_fanout_across_workers_via_redis():
     auction_events, user_events = asyncio.run(scenario())
     assert auction_events == [{"type": "bid", "amount": 1}]
     assert user_events == [{"type": "notification"}]
+
+
+def test_site_url_is_allowed_with_and_without_www():
+    from app.core.config import Settings
+
+    s = Settings(_env_file=None, CORS_ORIGINS="https://carvypaar.vercel.app", SITE_URL="https://carvaypaar.com/")
+    assert s.cors_origins_list == [
+        "https://carvypaar.vercel.app", "https://carvaypaar.com", "https://www.carvaypaar.com",
+    ]
+    assert s.site_url == "https://carvaypaar.com"

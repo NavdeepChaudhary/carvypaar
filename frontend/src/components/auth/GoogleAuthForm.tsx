@@ -61,7 +61,7 @@ export function GoogleAuthForm({ mode }: { mode: Mode }) {
         />
       )}
       {unavailable !== "not-configured" && (
-        <div className="flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-muted" aria-hidden>
+        <div className="flex items-center gap-3 text-xs text-muted" aria-hidden>
           <span className="h-px flex-1 bg-line" /> or with email <span className="h-px flex-1 bg-line" />
         </div>
       )}

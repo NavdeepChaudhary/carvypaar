@@ -134,8 +134,8 @@ export default function SellPage() {
 
   return (
     <div className="container-page max-w-4xl pb-20 pt-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Sell your car</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold uppercase sm:text-4xl">Create a listing</h1>
+      <p className="text-xs font-semibold text-ink">Sell your car</p>
+      <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Create a listing</h1>
       <p className="mt-2 text-sm text-muted">Great photos and an honest description sell cars faster.</p>
 
       <div className="mt-8 grid grid-cols-2 gap-3" role="radiogroup" aria-label="How do you want to sell?">
@@ -147,7 +147,7 @@ export default function SellPage() {
             className={clsx("glass rounded-2xl p-5 text-left transition-all",
               mode === id ? "border-accent shadow-glow" : "hover:border-accent/50")}>
             <Icon className={clsx("h-6 w-6", mode === id ? "text-ink" : "text-muted")} aria-hidden />
-            <p className="mt-3 font-display font-bold uppercase tracking-wide">{title}</p>
+            <p className="mt-3 font-display font-bold">{title}</p>
             <p className="mt-1 text-xs text-muted">{body}</p>
           </button>
         ))}
@@ -167,7 +167,7 @@ export default function SellPage() {
               )}
               <section className="glass space-y-5 rounded-2xl p-6" aria-labelledby="photos-heading">
                 <div>
-                  <h2 id="photos-heading" className="font-display text-lg font-bold uppercase tracking-wide">Photos</h2>
+                  <h2 id="photos-heading" className="font-display text-lg font-bold">Photos</h2>
                   <p className="mt-1 text-sm text-muted">Up to 10. The first photo is the cover; use the arrows to reorder.</p>
                 </div>
                 <LocalPhotoPicker files={photos} onChange={setPhotos} />

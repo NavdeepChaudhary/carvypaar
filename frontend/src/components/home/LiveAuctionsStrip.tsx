@@ -21,7 +21,7 @@ export function LiveAuctionsStrip() {
     <section className="container-page pt-20" aria-labelledby="live-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-ink">
+          <p className="flex items-center gap-2 text-xs font-semibold text-ink">
             <span className="h-2 w-2 animate-ping rounded-full bg-accent" aria-hidden /> Live now
           </p>
           <h2 id="live-heading" className="section-title mt-2">Ending soon</h2>

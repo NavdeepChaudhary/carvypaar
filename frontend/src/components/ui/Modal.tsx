@@ -87,7 +87,7 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
             <div className="neon-line absolute inset-x-8 top-0" aria-hidden />
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h2 id={titleId} className="font-display text-lg font-bold uppercase tracking-wide">
+                <h2 id={titleId} className="font-display text-lg font-bold">
                   {title}
                 </h2>
                 {description && (

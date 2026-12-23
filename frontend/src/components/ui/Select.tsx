@@ -26,7 +26,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       <label
         htmlFor={id}
         className={clsx(
-          "block text-xs font-semibold uppercase tracking-[0.14em] text-muted",
+          "block text-xs font-semibold text-muted",
           hideLabel && "sr-only",
         )}
       >

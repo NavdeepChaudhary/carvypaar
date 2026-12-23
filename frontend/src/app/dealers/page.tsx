@@ -118,8 +118,8 @@ export default function DealersPage() {
     <div className="container-page py-14">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-line/60 bg-gradient-to-br from-accent/15 via-surface to-neon/10 p-8 sm:p-12">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">For dealers</p>
-        <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold uppercase leading-tight sm:text-5xl">
+        <p className="text-xs font-semibold text-ink">For dealers</p>
+        <h1 className="mt-3 max-w-2xl font-display text-3xl font-extrabold leading-tight sm:text-5xl">
           Sell more cars, faster
         </h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
@@ -141,7 +141,7 @@ export default function DealersPage() {
 
       {/* Verified dealers */}
       <section id="showrooms" className="mt-14 scroll-mt-24" aria-labelledby="showrooms-title">
-        <h2 id="showrooms-title" className="font-display text-2xl font-bold uppercase">
+        <h2 id="showrooms-title" className="font-display text-2xl font-bold">
           Verified dealer showrooms
         </h2>
         <p className="mt-2 max-w-2xl text-muted">Every dealer here has been checked by our team. Browse their stock or visit a showroom near you.</p>
@@ -152,7 +152,7 @@ export default function DealersPage() {
 
       {/* Benefits */}
       <section className="mt-14" aria-labelledby="why">
-        <h2 id="why" className="font-display text-2xl font-bold uppercase">
+        <h2 id="why" className="font-display text-2xl font-bold">
           Why dealers list with us
         </h2>
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -168,7 +168,7 @@ export default function DealersPage() {
 
       {/* How it works */}
       <section className="mt-14" aria-labelledby="how">
-        <h2 id="how" className="font-display text-2xl font-bold uppercase">
+        <h2 id="how" className="font-display text-2xl font-bold">
           How it works
         </h2>
         <ol className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -189,7 +189,7 @@ export default function DealersPage() {
 
       {/* FAQ */}
       <section className="mt-14 max-w-3xl" aria-labelledby="faq">
-        <h2 id="faq" className="font-display text-2xl font-bold uppercase">
+        <h2 id="faq" className="font-display text-2xl font-bold">
           Questions dealers ask
         </h2>
         <div className="mt-6 divide-y divide-line rounded-2xl border border-line bg-surface">
@@ -209,7 +209,7 @@ export default function DealersPage() {
 
       {/* Closing call to action */}
       <section className="mt-14 rounded-3xl border border-accent/40 bg-accent/10 p-8 text-center sm:p-10">
-        <h2 className="font-display text-2xl font-bold uppercase sm:text-3xl">Ready to list your first car?</h2>
+        <h2 className="font-display text-2xl font-bold sm:text-3xl">Ready to list your first car?</h2>
         <p className="mx-auto mt-3 max-w-xl text-muted">
           It takes about five minutes. Want help setting up your stock? <ContactLine />.
         </p>

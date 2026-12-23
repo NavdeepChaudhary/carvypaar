@@ -17,7 +17,7 @@ export function LegalPage({
 }) {
   return (
     <div className="container-page max-w-3xl py-14">
-      <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">{title}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
       {showUpdated && <p className="mt-2 text-sm text-muted">Last updated: {LEGAL_UPDATED}</p>}
       {intro && <p className="mt-6 text-lg leading-relaxed text-muted">{intro}</p>}
       <div className="legal-body mt-8 space-y-8 leading-relaxed">{children}</div>

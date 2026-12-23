@@ -14,7 +14,7 @@ interface FieldShellProps {
 function FieldShell({ id, label, error, hint, children }: FieldShellProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+      <label htmlFor={id} className="block text-xs font-semibold text-muted">
         {label}
       </label>
       {children}

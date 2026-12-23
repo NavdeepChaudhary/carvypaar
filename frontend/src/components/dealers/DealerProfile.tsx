@@ -80,7 +80,7 @@ export function DealerProfile({ dealer, role, onChange }: { dealer: Dealership; 
               ["Address", dealer.address], ["City", dealer.city], ["GSTIN", dealer.gst_number],
             ] as const).map(([label, value]) => (
               <div key={label}>
-                <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{label}</dt>
+                <dt className="text-xs font-semibold text-muted">{label}</dt>
                 <dd className="mt-1">{value || "–"}</dd>
               </div>
             ))}

@@ -149,7 +149,7 @@ export function NotificationBell() {
             className="absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-line/60 px-4 py-3">
-              <p className="font-display text-sm font-bold uppercase tracking-wide">Notifications</p>
+              <p className="font-display text-sm font-bold">Notifications</p>
               {unread > 0 && (
                 <button type="button" onClick={markAll} className="flex items-center gap-1 text-xs font-semibold text-ink hover:underline">
                   <CheckCheck className="h-3.5 w-3.5" aria-hidden /> Mark all read

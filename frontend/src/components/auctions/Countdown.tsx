@@ -19,6 +19,7 @@ export function Countdown({
   size = "md",
   extendedAt,
   label,
+  onPhoto = false,
 }: {
   targetMs: number;
   offsetMs?: number;
@@ -26,6 +27,8 @@ export function Countdown({
   /** Timestamp of the last anti-sniping extension (shows a "+2:00" flash). */
   extendedAt?: number | null;
   label?: string;
+  /** Sits on a dark photo: use light text in both themes. */
+  onPhoto?: boolean;
 }) {
   const t = useCountdown(targetMs, offsetMs);
   const urgent = !t.done && t.totalMs <= URGENT_MS;
@@ -55,12 +58,13 @@ export function Countdown({
 
   return (
     <div className="relative inline-flex flex-col">
-      {label && <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">{label}</span>}
+      {label && <span className={clsx("mb-1 text-[11px] font-semibold", onPhoto ? "text-white/80" : "text-muted")}>{label}</span>}
       <div
         className={clsx(
           "flex items-baseline gap-1 font-display font-extrabold tabular-nums transition-colors",
-          t.done ? "text-muted" : urgent ? "animate-pulse text-red-600 dark:text-red-400"
-            : "text-neon",
+          onPhoto
+            ? (urgent ? "animate-pulse text-red-300" : "text-white")
+            : t.done ? "text-muted" : urgent ? "animate-pulse text-red-600 dark:text-red-400" : "text-neon",
         )}
         aria-hidden
       >

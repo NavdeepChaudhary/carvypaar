@@ -122,7 +122,7 @@ export function DealerImport() {
       </div>
 
       <aside className="glass h-fit rounded-2xl p-6">
-        <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Columns</h3>
+        <h3 className="text-xs font-semibold text-muted">Columns</h3>
         <dl className="mt-4 space-y-3 text-sm">
           {COLUMNS.map(([name, help]) => (
             <div key={name}>
