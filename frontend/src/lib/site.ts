@@ -3,7 +3,7 @@
 export const SITE_NAME = "CarVypaar";
 export const SITE_TAGLINE = "Buy, sell & auction cars";
 export const SITE_DESCRIPTION =
-  "The car marketplace for enthusiasts in India. Buy, sell and bid on cars in live auctions, with an AI price check on every listing.";
+  "Buy and sell used cars in India, or bid in live online auctions. Every listing is reviewed and gets a free AI price check.";
 
 /** The public address of the site, used for absolute links (sitemap, Open Graph, structured data). */
 export const SITE_URL = (

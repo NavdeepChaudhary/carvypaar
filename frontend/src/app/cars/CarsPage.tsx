@@ -161,7 +161,7 @@ function BrowseCars() {
       <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-semibold text-ink">Marketplace</p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Find your next car</h1>
+          <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Find your next used car</h1>
           <p className="mt-2 text-sm text-muted" aria-live="polite">
             {loading && !data ? "Searching…" : `${formatNumber(data?.total ?? 0)} cars available`}
           </p>
@@ -273,9 +273,23 @@ function BrowseCars() {
   );
 }
 
+/** What the server sends before the filters load: the real heading, so the page is never blank. */
+function BrowseCarsShell() {
+  return (
+    <div className="container-page pb-20 pt-10">
+      <p className="text-xs font-semibold text-ink">Marketplace</p>
+      <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Find your next used car</h1>
+      <p className="mt-2 text-sm text-muted">Searching…</p>
+      <div className="mt-24 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => <CarCardSkeleton key={i} />)}
+      </div>
+    </div>
+  );
+}
+
 export default function CarsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<BrowseCarsShell />}>
       <BrowseCars />
     </Suspense>
   );

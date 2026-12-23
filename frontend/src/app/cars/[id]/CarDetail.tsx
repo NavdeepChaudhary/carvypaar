@@ -51,22 +51,37 @@ import { formatNumber, formatPrice, timeAgo } from "@/lib/format";
 import { engagementApi, rememberViewed } from "@/lib/engagement";
 import { listingsApi } from "@/lib/listings";
 import { phoneDigits, whatsappLink } from "@/lib/testDrives";
+import type { ListingIntro } from "@/lib/seo";
 import type { ListingDetail } from "@/lib/types";
 
-function DetailSkeleton() {
+/** While the live data loads: the car's main facts from the server, so people and search engines get them at once. */
+function DetailSkeleton({ intro }: { intro: ListingIntro | null }) {
   return (
     <div className="container-page grid gap-8 pb-20 pt-10 lg:grid-cols-[1fr_380px]" aria-busy="true" aria-label="Loading car">
       <div className="space-y-4">
         <Skeleton className="aspect-[16/10] rounded-3xl" />
         <div className="flex gap-2">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 w-28 rounded-xl" />)}</div>
-        <Skeleton className="h-48 rounded-2xl" />
+        {intro?.description ? (
+          <p className="glass whitespace-pre-line rounded-2xl p-6 leading-relaxed text-muted">{intro.description}</p>
+        ) : (
+          <Skeleton className="h-48 rounded-2xl" />
+        )}
       </div>
-      <Skeleton className="h-96 rounded-2xl" />
+      {intro ? (
+        <div className="glass h-fit rounded-2xl p-6">
+          <h1 className="font-display text-2xl font-extrabold leading-tight">{intro.title}</h1>
+          <p className="mt-2 text-sm text-muted">{intro.facts}</p>
+          <p className="mt-4 font-display text-3xl font-extrabold">{intro.price}</p>
+          <Skeleton className="mt-6 h-48 rounded-2xl" />
+        </div>
+      ) : (
+        <Skeleton className="h-96 rounded-2xl" />
+      )}
     </div>
   );
 }
 
-export default function CarDetailPage() {
+export default function CarDetailPage({ intro }: { intro: ListingIntro | null }) {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const router = useRouter();
@@ -109,9 +124,10 @@ export default function CarDetailPage() {
     if (car?.auction_id && car.listing_type === "auction") router.replace(`/auctions/${car.auction_id}`);
   }, [car, router]);
 
+  // The server normally sets a fuller title (car, city, price); only fill in when it couldn't.
   useEffect(() => {
-    if (car) document.title = `${car.title} · CarVypaar`;
-  }, [car]);
+    if (car && !intro) document.title = `${car.title} · CarVypaar`;
+  }, [car, intro]);
 
   if (error) {
     return (
@@ -125,7 +141,7 @@ export default function CarDetailPage() {
       </div>
     );
   }
-  if (!car) return <DetailSkeleton />;
+  if (!car) return <DetailSkeleton intro={intro} />;
 
   // Verified dealers feature their own cars; admins can feature any live car.
   const canFeature = car.status === "active" && ((car.is_owner && !!car.dealership) || user?.role === "admin");

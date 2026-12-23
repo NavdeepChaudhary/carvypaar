@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { BODY_OPTIONS, FUEL_OPTIONS, TRANSMISSION_OPTIONS, labelFor } from "./constants";
 import { formatKm, formatPrice } from "./format";
 import { SITE_NAME, absoluteUrl } from "./site";
-import type { ListingDetail } from "./types";
+import type { ListingCard, ListingDetail } from "./types";
 
 function summary(l: ListingDetail): string {
   const bits = [
@@ -14,6 +14,18 @@ function summary(l: ListingDetail): string {
     l.location,
   ].filter(Boolean);
   return bits.join(" · ");
+}
+
+/** The facts a car page shows straight away, before the live data arrives. Plain strings only. */
+export interface ListingIntro {
+  title: string;
+  price: string;
+  facts: string;
+  description: string;
+}
+
+export function listingIntro(l: ListingDetail): ListingIntro {
+  return { title: l.title, price: formatPrice(Number(l.price)), facts: `${l.year} ${l.make} ${l.model} · ${summary(l)}`, description: l.description ?? "" };
 }
 
 function trim(text: string, max = 155): string {
@@ -29,7 +41,7 @@ function photos(l: ListingDetail): string[] {
 
 export function listingMetadata(l: ListingDetail, path: string, kind: "sale" | "auction" = "sale"): Metadata {
   const name = `${l.year} ${l.make} ${l.model}`;
-  const title = kind === "auction" ? `Auction: ${name}` : `${name} for ${formatPrice(Number(l.price))}`;
+  const title = kind === "auction" ? `Auction: ${name}` : `${l.condition === "new" ? "" : "Used "}${name}${l.location ? ` in ${l.location}` : ""} for ${formatPrice(Number(l.price))}`;
   const description = trim(`${summary(l)}. ${l.description || l.title}`);
   const images = photos(l).slice(0, 4);
   // Pending or rejected listings are visible only to their owner and admins: keep them out of search.
@@ -79,6 +91,29 @@ export function listingJsonLd(l: ListingDetail, path: string, price = l.price): 
       areaServed: l.location || undefined,
       seller: { "@type": "Person", name: l.seller.full_name },
     },
+  };
+}
+
+/** Breadcrumb trail, which Google can show in place of the raw address. */
+export function breadcrumbJsonLd(trail: [name: string, path: string][]): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: absoluteUrl(path) })),
+  };
+}
+
+/** The cars on a landing page, in order. */
+export function itemListJsonLd(name: string, cars: Pick<ListingCard, "id" | "auction_id">[]): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    itemListElement: cars.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: absoluteUrl(c.auction_id ? `/auctions/${c.auction_id}` : `/cars/${c.id}`),
+    })),
   };
 }
 

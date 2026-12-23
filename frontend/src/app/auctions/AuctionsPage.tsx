@@ -60,18 +60,7 @@ function Auctions() {
   };
 
   return (
-    <div className="container-page pb-20 pt-10">
-      <header className="relative overflow-hidden rounded-3xl border border-line/60 bg-gradient-to-br from-accent/20 via-surface to-neon/10 p-8 sm:p-12">
-        <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-accent/30 blur-3xl" aria-hidden />
-        <p className="flex items-center gap-2 text-xs font-semibold text-ink">
-          <span className="h-2 w-2 animate-ping rounded-full bg-accent" aria-hidden /> Under the hammer
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-extrabold sm:text-5xl">Live auctions</h1>
-        <p className="mt-3 max-w-xl text-sm text-muted sm:text-base">
-          Real-time bidding with live countdowns. Every bid in the last two minutes adds two more, so the highest bidder wins, not the fastest clicker.
-        </p>
-      </header>
-
+    <>
       <div className="mt-8 flex gap-2 overflow-x-auto" role="tablist" aria-label="Auction status">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => go({ tab: id })}
@@ -106,14 +95,26 @@ function Auctions() {
           </>
         )}
       </section>
-    </div>
+    </>
   );
 }
 
 export default function AuctionsPage() {
   return (
-    <Suspense fallback={null}>
-      <Auctions />
-    </Suspense>
+    <div className="container-page pb-20 pt-10">
+      <header className="relative overflow-hidden rounded-3xl border border-line/60 bg-gradient-to-br from-accent/20 via-surface to-neon/10 p-8 sm:p-12">
+        <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-accent/30 blur-3xl" aria-hidden />
+        <p className="flex items-center gap-2 text-xs font-semibold text-ink">
+          <span className="h-2 w-2 animate-ping rounded-full bg-accent" aria-hidden /> Under the hammer
+        </p>
+        <h1 className="mt-3 font-display text-3xl font-extrabold sm:text-5xl">Live auctions</h1>
+        <p className="mt-3 max-w-xl text-sm text-muted sm:text-base">
+          Real-time bidding with live countdowns. Every bid in the last two minutes adds two more, so the highest bidder wins, not the fastest clicker.
+        </p>
+      </header>
+      <Suspense fallback={null}>
+        <Auctions />
+      </Suspense>
+    </div>
   );
 }

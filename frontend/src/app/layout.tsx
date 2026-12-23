@@ -9,7 +9,7 @@ import { Providers } from "@/components/Providers";
 import { ScrollButton } from "@/components/ScrollButton";
 import { CompareTray } from "@/components/cars/CompareTray";
 import { themeInitScript } from "@/context/ThemeContext";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { IS_STATIC_EXPORT, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 import "./globals.css";
 
@@ -19,7 +19,7 @@ const display = Poppins({ subsets: ["latin"], variable: "--font-display", weight
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
-  title: { default: "CarVypaar | Buy, sell & auction cars", template: "%s · CarVypaar" },
+  title: { default: "CarVypaar | Buy, sell and auction used cars in India", template: "%s · CarVypaar" },
   description: SITE_DESCRIPTION,
   keywords: [
     "used cars India",
@@ -37,6 +37,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   twitter: { card: "summary_large_image" },
+  // Google Search Console > HTML tag: put the code from its content="..." in this variable.
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : undefined,
+  // The GitHub Pages preview is a copy of the site: keep it out of search results.
+  robots: IS_STATIC_EXPORT ? { index: false, follow: false } : undefined,
   formatDetection: { telephone: false },
   // iPhone "Add to Home Screen": open full-screen like an app, with the CarVypaar name.
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "black-translucent" },

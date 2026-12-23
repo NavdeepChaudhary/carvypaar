@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { jsonLdString, listingJsonLd, listingMetadata } from "./seo";
+import { LANDINGS, landingBrowseHref } from "./landing";
+import { breadcrumbJsonLd, itemListJsonLd, jsonLdString, listingJsonLd, listingMetadata } from "./seo";
 import { absoluteUrl, SITE_URL } from "./site";
 import type { ListingDetail } from "./types";
 
@@ -54,7 +55,7 @@ describe("seo", () => {
 
   it("builds a car title, description and photos in gallery order", () => {
     const m = listingMetadata(car, "/cars/7");
-    expect(m.title).toMatch(/^2021 Hyundai Creta for ₹11,50,000$/);
+    expect(m.title).toMatch(/^Used 2021 Hyundai Creta in Pune for ₹11,50,000$/);
     expect(m.description).toContain("32,000 km · Diesel · Automatic · Pune");
     expect(m.robots).toBeUndefined();
     const images = (m.openGraph?.images as { url: string }[]).map((i) => i.url);
@@ -70,5 +71,18 @@ describe("seo", () => {
     expect(ld.offers.price).toBe(1150000);
     expect(ld.offers.priceCurrency).toBe("INR");
     expect(jsonLdString(ld)).not.toContain("</script>");
+  });
+
+  it("uses full addresses in breadcrumbs and car lists", () => {
+    const trail = breadcrumbJsonLd([["Home", "/"], ["Used cars", "/cars"]]) as { itemListElement: { position: number; item: string }[] };
+    expect(trail.itemListElement[1]).toMatchObject({ position: 2, item: `${SITE_URL}/cars` });
+    const list = itemListJsonLd("Cars", [{ id: 1, auction_id: null }, { id: 2, auction_id: 9 }]) as { itemListElement: { url: string }[] };
+    expect(list.itemListElement.map((i) => i.url)).toEqual([`${SITE_URL}/cars/1`, `${SITE_URL}/auctions/9`]);
+  });
+
+  it("gives every landing page its own address and text", () => {
+    expect(new Set(LANDINGS.map((l) => l.slug)).size).toBe(LANDINGS.length);
+    expect(new Set(LANDINGS.map((l) => l.intro)).size).toBe(LANDINGS.length);
+    expect(landingBrowseHref(LANDINGS[0]!)).toBe("/cars?location=Mohali");
   });
 });

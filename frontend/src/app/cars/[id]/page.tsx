@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { jsonLdString, listingJsonLd, listingMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, jsonLdString, listingIntro, listingJsonLd, listingMetadata } from "@/lib/seo";
 import { getListing, listingIsMissing } from "@/lib/server-api";
 
 import CarDetail from "./CarDetail";
@@ -27,18 +27,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 async function StructuredData({ id }: { id: string }) {
   const listing = await getListing(id);
   if (!listing || listing.status !== "active") return null;
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(listingJsonLd(listing, `/cars/${id}`)) }} />;
+  const path = `/cars/${id}`;
+  const trail = breadcrumbJsonLd([["Home", "/"], ["Used cars", "/cars"], [`${listing.year} ${listing.make} ${listing.model}`, path]]);
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(listingJsonLd(listing, path)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(trail) }} />
+    </>
+  );
 }
 
 export default async function Page({ params }: Props) {
   const { id } = await params;
   if (await listingIsMissing(id)) notFound(); // a real 404 for search engines; see not-found.tsx
+  const listing = await getListing(id); // the same cached answer, so no extra wait
   return (
     <>
       <Suspense fallback={null}>
         <StructuredData id={id} />
       </Suspense>
-      <CarDetail />
+      <CarDetail intro={listing?.status === "active" ? listingIntro(listing) : null} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { BadgeCheck, Gauge, Gavel, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
-import { BODY_OPTIONS } from "@/lib/constants";
+import { BODY_LANDINGS, CITY_LANDINGS, landingPath, landingTitle } from "@/lib/landing";
 
 import { Logo } from "./Logo";
 
@@ -16,8 +16,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     ],
   },
   {
-    title: "Browse by type",
-    links: BODY_OPTIONS.slice(0, 5).map((o) => ({ href: `/cars?body_type=${o.value}`, label: o.label })),
+    title: "Used cars",
+    links: [...CITY_LANDINGS, ...BODY_LANDINGS].map((l) => ({ href: landingPath(l), label: landingTitle(l) })),
   },
   {
     title: "Your account",

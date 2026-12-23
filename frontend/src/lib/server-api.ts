@@ -62,6 +62,11 @@ export function getDealer(slug: string): Promise<DealershipPublic | null> {
   return getJson<DealershipPublic>(`/dealers/${slug}`, 600);
 }
 
+/** First page of the active listings matching a filter; null when the API didn't answer. */
+export function searchListings(filter: Record<string, string>): Promise<Page<ListingCard> | null> {
+  return getJson<Page<ListingCard>>(`/listings?${new URLSearchParams({ ...filter, page: "1", page_size: "12", sort: "newest" })}`, 1800);
+}
+
 /** Ids of the active listings, for the sitemap (capped so a huge catalogue can't stall the build). */
 export async function listActiveListingIds(maxPages = 20): Promise<Pick<ListingCard, "id" | "created_at">[]> {
   const out: Pick<ListingCard, "id" | "created_at">[] = [];

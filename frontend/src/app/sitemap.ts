@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { BODY_OPTIONS } from "@/lib/constants";
-import { listActiveListingIds } from "@/lib/server-api";
+import { LANDINGS, landingPath } from "@/lib/landing";
+import { listActiveListingIds, searchListings } from "@/lib/server-api";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600; // rebuilt at most once an hour
@@ -13,12 +13,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority,
   });
 
+  // Only landing pages with cars: the empty ones ask not to be indexed.
+  const stocked = await Promise.all(LANDINGS.map(async (l) => ((await searchListings(l.filter))?.total ? [page(landingPath(l), 0.8, "daily")] : [])));
+
   const fixed = [
     page("/", 1, "daily"),
     page("/cars", 0.9, "daily"),
     page("/auctions", 0.9, "daily"),
     page("/price-check", 0.7),
-    ...BODY_OPTIONS.map((o) => page(`/cars?body_type=${o.value}`, 0.6, "daily")),
+    ...stocked.flat(),
     page("/about", 0.4, "monthly"),
     page("/dealers", 0.6, "monthly"),
     page("/contact", 0.4, "monthly"),

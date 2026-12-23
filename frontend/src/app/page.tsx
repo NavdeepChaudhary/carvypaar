@@ -1,4 +1,5 @@
 import { ArrowRight, BadgeCheck, Car, Gauge, Gavel, ShieldCheck } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Hero } from "@/components/Hero";
@@ -8,6 +9,8 @@ import { LiveAuctionsStrip } from "@/components/home/LiveAuctionsStrip";
 import { RecentlyViewed } from "@/components/home/RecentlyViewed";
 import { LiveStats } from "@/components/home/LiveStats";
 import { TopPicks } from "@/components/home/TopPicks";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const img = (id: string, w = 800) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
 
