@@ -22,7 +22,9 @@ def enable_sqlite_foreign_keys(engine: Engine) -> None:
 
 def build_engine(url: str) -> Engine:
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, echo=settings.DB_ECHO)
+    # Supabase's free pooler allows 15 connections in all, and a deploy briefly runs two servers.
+    pool = {"pool_size": 3, "max_overflow": 4} if ".pooler.supabase.com" in url else {}
+    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, echo=settings.DB_ECHO, **pool)
     if url.startswith("sqlite"):
         enable_sqlite_foreign_keys(engine)
     return engine

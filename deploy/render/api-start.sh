@@ -9,6 +9,12 @@ if [ -z "${CLOUDINARY_URL:-}" ]; then
   echo "WARNING: CLOUDINARY_URL isn't set, so uploaded photos will be LOST on the next deploy or restart." >&2
 fi
 
+# Free, non-expiring database (Supabase). The first start copies everything over from DATABASE_URL.
+if [ -n "${SUPABASE_DATABASE_URL:-}" ]; then
+  python -m app.db.move
+  export DATABASE_URL="$SUPABASE_DATABASE_URL"
+fi
+
 echo "Applying database migrations..."
 alembic upgrade head
 

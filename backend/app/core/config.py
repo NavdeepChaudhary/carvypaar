@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
     API_PREFIX: str = "/api"
     LOG_LEVEL: str = "INFO"
+    KEEP_AWAKE: bool = True  # on Render only: stops the free plan from sleeping (see app/main.py)
 
     # --- Database ---
     # SQLite for local dev; docker-compose overrides this with PostgreSQL.

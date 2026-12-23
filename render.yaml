@@ -19,6 +19,8 @@ services:
         fromDatabase:
           name: carvypaar-db
           property: connectionString
+      - key: SUPABASE_DATABASE_URL
+        sync: false              # Supabase -> Connect -> Session pooler. Data moves there on the next start (secret)
       - key: REDIS_URL
         fromService:
           type: keyvalue

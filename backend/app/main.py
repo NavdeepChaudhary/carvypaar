@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
+import urllib.request
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
@@ -66,6 +68,23 @@ async def auction_worker() -> None:
         await asyncio.sleep(settings.AUCTION_TICK_SECONDS)
 
 
+async def keep_awake(url: str) -> None:
+    """Render's free plan puts the API to sleep after 15 minutes without outside requests. One
+    small request to our own public address every 10 minutes prevents that. One service running
+    all month uses at most 744 of the plan's 750 free hours, so don't run a second one."""
+
+    def ping() -> None:
+        with urllib.request.urlopen(f"{url}{settings.API_PREFIX}/health", timeout=30):  # noqa: S310 - our own address
+            pass
+
+    while True:
+        await asyncio.sleep(600)
+        try:
+            await asyncio.to_thread(ping)
+        except Exception as exc:  # noqa: BLE001 - try again next time
+            logger.warning("Keep-awake request failed: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Schema is managed by Alembic (`alembic upgrade head`), never create_all here.
@@ -74,14 +93,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if settings.REDIS_URL:
         await hub.start_redis(settings.REDIS_URL)  # cross-worker WebSocket fan-out
     worker = asyncio.create_task(auction_worker()) if settings.AUCTION_WORKER_ENABLED else None
+    public_url = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")  # set by Render only
+    awake = asyncio.create_task(keep_awake(public_url)) if public_url and settings.KEEP_AWAKE else None
     logger.info("%s API starting (env=%s)", settings.APP_NAME, settings.ENVIRONMENT)
     try:
         yield
     finally:
-        if worker is not None:
-            worker.cancel()
-            with suppress(asyncio.CancelledError):
-                await worker
+        for task in (worker, awake):
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
         await hub.stop_redis()
         logger.info("%s API shutting down", settings.APP_NAME)
 
