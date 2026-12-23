@@ -22,7 +22,9 @@ const SWEEP = 250;
 
 function polar(angle: number, radius: number) {
   const rad = ((angle - 90) * Math.PI) / 180;
-  return { x: CX + radius * Math.cos(rad), y: CY + radius * Math.sin(rad) };
+  // Rounded: Node and browsers can differ in the last digit, which breaks hydration.
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  return { x: round(CX + radius * Math.cos(rad)), y: round(CY + radius * Math.sin(rad)) };
 }
 function arc(from: number, to: number, radius = R) {
   const a = polar(from, radius);
