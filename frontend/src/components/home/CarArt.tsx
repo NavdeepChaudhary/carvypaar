@@ -5,7 +5,7 @@ import { useId, useRef } from "react";
 
 import type { BodyType } from "@/lib/types";
 
-/** Body types that have their own drawing (the rest of BODY_OPTIONS don't change the hero car). */
+/** Body types that have their own drawing . */
 export type DrawnBody = Extract<BodyType, "hatchback" | "sedan" | "suv" | "coupe" | "convertible">;
 
 interface Drawing {
@@ -135,10 +135,4 @@ export function CarArt({ type, spin, className }: { type: DrawnBody; spin?: Moti
       {x.map((cx) => <Wheel key={cx} x={cx} y={y} r={r} spin={spin} />)}
     </svg>
   );
-}
-
-/** Where each car's headlight sits on the 1000 x 310 canvas (the beam starts there). */
-export function lampPosition(type: DrawnBody) {
-  const [x, y] = DRAWINGS[type].lamp;
-  return { x, y };
 }

@@ -46,13 +46,6 @@ const config: Config = {
       keyframes: {
         shimmer: { "100%": { transform: "translateX(100%)" } },
         road: { "0%": { transform: "translateX(0)" }, "100%": { transform: "translateX(-96px)" } },
-        // Hero headline: dim until the car's headlights come on (see HeroCar), with the same double flick.
-        lit: {
-          "100%": { color: "#fff" },
-          "0%": { color: "rgb(255 255 255 / 0.4)" },
-          "20%": { color: "#fff" },
-          "45%": { color: "rgb(255 255 255 / 0.5)" },
-        },
         "pulse-glow": {
           "0%, 100%": { boxShadow: "0 0 0 0 rgba(245,180,0,0.45)" },
           "50%": { boxShadow: "0 0 0 8px rgba(245,180,0,0)" },
@@ -61,7 +54,6 @@ const config: Config = {
       animation: {
         shimmer: "shimmer 1.6s infinite",
         road: "road 0.9s linear infinite",
-        lit: "lit 0.5s 1s linear both",
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
       },
     },
