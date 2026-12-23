@@ -55,7 +55,7 @@ import type { ListingIntro } from "@/lib/seo";
 import type { ListingDetail } from "@/lib/types";
 
 /** While the live data loads: the car's main facts from the server, so people and search engines get them at once. */
-function DetailSkeleton({ intro }: { intro: ListingIntro | null }) {
+function DetailSkeleton({ intro = null }: { intro?: ListingIntro | null }) {
   return (
     <div className="container-page grid gap-8 pb-20 pt-10 lg:grid-cols-[1fr_380px]" aria-busy="true" aria-label="Loading car">
       <div className="space-y-4">
@@ -81,7 +81,7 @@ function DetailSkeleton({ intro }: { intro: ListingIntro | null }) {
   );
 }
 
-export default function CarDetailPage({ intro }: { intro: ListingIntro | null }) {
+export default function CarDetailPage({ intro = null }: { intro?: ListingIntro | null }) {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const router = useRouter();
