@@ -11,7 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { DEMO_MESSAGE, STATIC_DEMO } from "@/lib/api";
 import { navigateAfterAuth, safeNext } from "@/lib/navigation";
 
-import { GoogleSignInButton } from "./GoogleSignInButton";
+import { GoogleSignInButton, type GoogleUnavailableReason } from "./GoogleSignInButton";
 import { PasswordAuthForm } from "./PasswordAuthForm";
 
 type Mode = "sign-in" | "sign-up";
@@ -23,7 +23,7 @@ export function GoogleAuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const here = mode === "sign-in" ? "/login" : "/register";
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailable, setUnavailable] = useState<GoogleUnavailableReason | null>(null);
 
   useEffect(() => {
     if (!loading && user) navigateAfterAuth(router, next, here);
@@ -41,21 +41,30 @@ export function GoogleAuthForm({ mode }: { mode: Mode }) {
   };
   return (
     <div className="space-y-6">
-      {unavailable ? (
+      {unavailable === "server" ? (
+        <div role="alert" className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-fg">
+          <p>Our server didn&apos;t respond, so sign-in isn&apos;t ready yet. Wait a moment, then try again.</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-2 font-semibold text-ink underline underline-offset-2">
+            Try again
+          </button>
+        </div>
+      ) : unavailable === "blocked" ? (
         <p role="alert" className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-fg">
-          Google sign-in couldn&apos;t load. Check your connection (or turn off an ad blocker for this site) and reload the page.
+          Google sign-in couldn&apos;t load. Turn off any ad blocker for this site and reload the page.
           If you opened this link inside another app, open it in Chrome or Safari instead.
         </p>
-      ) : (
+      ) : unavailable === "not-configured" ? null : (
         <GoogleSignInButton
           context={mode === "sign-in" ? "signin" : "signup"}
-          onUnavailable={() => setUnavailable(true)}
+          onUnavailable={setUnavailable}
           onSignedIn={(u) => welcome(u.full_name)}
         />
       )}
-      <div className="flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-muted" aria-hidden>
-        <span className="h-px flex-1 bg-line" /> or with email <span className="h-px flex-1 bg-line" />
-      </div>
+      {unavailable !== "not-configured" && (
+        <div className="flex items-center gap-3 text-xs uppercase tracking-[0.2em] text-muted" aria-hidden>
+          <span className="h-px flex-1 bg-line" /> or with email <span className="h-px flex-1 bg-line" />
+        </div>
+      )}
       <PasswordAuthForm mode={mode} onSignedIn={(u) => welcome(u.full_name)} />
       <p className="flex items-start gap-2 text-xs text-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink" aria-hidden />

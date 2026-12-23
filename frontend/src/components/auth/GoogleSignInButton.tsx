@@ -5,7 +5,8 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import { authProviders } from "@/lib/authProviders";
 import type { User } from "@/lib/types";
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
@@ -27,9 +28,11 @@ declare global {
   }
 }
 
-// Shared across mounts: the script and the provider config are fetched once per page load.
+/** Why the button can't be shown: our server didn't answer, Google sign-in isn't set up, or Google's script was blocked. */
+export type GoogleUnavailableReason = "server" | "not-configured" | "blocked";
+
+// Shared across mounts: the script is loaded once per page load.
 let scriptPromise: Promise<void> | null = null;
-let clientIdPromise: Promise<string | null> | null = null;
 
 function loadGis(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve();
@@ -48,13 +51,6 @@ function loadGis(): Promise<void> {
   return scriptPromise;
 }
 
-function googleClientId(): Promise<string | null> {
-  clientIdPromise ??= apiFetch<{ google_client_id: string | null }>("/api/auth/providers", { auth: false })
-    .then((r) => r.google_client_id)
-    .catch(() => null);
-  return clientIdPromise;
-}
-
 /**
  * Official "Sign in with Google" button (Google Identity Services). Google hands us a
  * signed ID token, which the API verifies before creating a session. Renders nothing
@@ -67,8 +63,8 @@ export function GoogleSignInButton({
 }: {
   context?: "signin" | "signup";
   onSignedIn: (user: User) => void;
-  /** Called when the button can't be shown (not configured, or Google's script blocked). */
-  onUnavailable?: () => void;
+  /** Called when the button can't be shown (see GoogleUnavailableReason). */
+  onUnavailable?: (reason: GoogleUnavailableReason) => void;
 }) {
   const { loginWithGoogle } = useAuth();
   const { theme } = useTheme();
@@ -82,16 +78,22 @@ export function GoogleSignInButton({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const clientId = await googleClientId();
-      if (!clientId) {
-        if (!cancelled) { setState("unavailable"); handlers.current.onUnavailable?.(); }
-        return;
+      const fail = (reason: GoogleUnavailableReason) => {
+        if (cancelled) return;
+        setState("unavailable");
+        handlers.current.onUnavailable?.(reason);
+      };
+      let clientId: string | null;
+      try {
+        clientId = (await authProviders()).google_client_id;
+      } catch {
+        return fail("server");
       }
+      if (!clientId) return fail("not-configured");
       try {
         await loadGis();
       } catch {
-        if (!cancelled) { setState("unavailable"); handlers.current.onUnavailable?.(); }
-        return;
+        return fail("blocked");
       }
       const gis = window.google?.accounts?.id;
       if (cancelled || !gis || !containerRef.current) return;

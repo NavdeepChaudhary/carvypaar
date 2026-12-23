@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { ApiError, apiFetch, onSessionChange, refreshSession, setAccessToken } from "@/lib/api";
+import { ApiError, apiFetch, isWakingUp, onServerWaking, onSessionChange, refreshSession, setAccessToken, whileWaking } from "@/lib/api";
 import { disablePush } from "@/lib/push";
 import type { AuthResponse, ProfileUpdate, User } from "@/lib/types";
 
@@ -37,33 +37,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 type ApplySession = (session: AuthResponse | null) => void;
 
-/** How long sign-in keeps retrying while the API server wakes from sleep. */
-const WAKE_TIMEOUT_MS = 90_000;
-
-/** Errors a sleeping or still-booting server gives: unreachable, or a gateway error. */
-function isWakingUp(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504);
-}
-
-/** Retry `run` while the free API server wakes from sleep (it answers 502/503/504 or drops the
- *  connection for up to about a minute), showing one "waking up" toast meanwhile. */
-async function whileWaking<T>(run: () => Promise<T>): Promise<T> {
-  const deadline = Date.now() + WAKE_TIMEOUT_MS;
-  let wakingToast: string | number | undefined;
-  try {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        return await run();
-      } catch (err) {
-        if (!isWakingUp(err) || Date.now() > deadline) throw err;
-        wakingToast ??= toast.loading("Waking up the server… this can take up to a minute.");
-        await new Promise((r) => setTimeout(r, Math.min(2_000 * 2 ** attempt, 8_000)));
-      }
-    }
-  } finally {
-    if (wakingToast !== undefined) toast.dismiss(wakingToast);
-  }
-}
+/** Sign-in also retries when the connection drops, which a booting server can cause. */
+const retrySignIn = (err: unknown) => isWakingUp(err) || (err instanceof ApiError && err.status === 0);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -85,6 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshSession().finally(() => setLoading(false));
   }, []);
 
+  // One notice for however many requests are waiting for the server.
+  useEffect(() => {
+    const stop = onServerWaking((waking) => {
+      if (waking) toast.loading("Waking up the server… this can take up to a minute.", { id: "server-waking" });
+      else toast.dismiss("server-waking");
+    });
+    return stop;
+  }, []);
+
   // Refresh a minute before the access token expires, so public pages (which
   // don't retry on 401) keep seeing the user as signed in.
   useEffect(() => {
@@ -100,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInVia = useCallback(async (path: string, body: unknown) => {
     setSigningIn(true);
     try {
-      const session = await whileWaking(() => apiFetch<AuthResponse>(path, { method: "POST", body, auth: false }));
+      const session = await whileWaking(() => apiFetch<AuthResponse>(path, { method: "POST", body, auth: false }), { retryIf: retrySignIn });
       applySession(session);
       return session.user;
     } finally {
