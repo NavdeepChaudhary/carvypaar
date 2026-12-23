@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { CountUp } from "@/components/CountUp";
+import { Odometer } from "@/components/Odometer";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { statsApi } from "@/lib/admin";
 import type { PublicStats } from "@/lib/types";
@@ -27,14 +27,14 @@ export function LiveStats() {
 
   return (
     <section id="stats" className="container-page pt-12" aria-label="Marketplace stats">
-      <div className="grid grid-cols-2 gap-6 rounded-2xl bg-navy p-6 text-white sm:p-8 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
         {ITEMS.map(({ key, label }) => (
-          <div key={key} className="text-center">
+          <div key={key}>
             {/* div, not p: the skeleton is a block element (a <div> inside <p> breaks hydration) */}
-            <div className="font-display text-3xl font-extrabold text-accent sm:text-4xl">
-              {stats ? <CountUp value={stats[key]} /> : <Skeleton className="mx-auto h-10 w-20" />}
+            <div className="font-display text-3xl font-bold sm:text-4xl">
+              {stats ? <Odometer value={stats[key]} /> : <Skeleton className="h-12 w-20" />}
             </div>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-white/65">{label}</p>
+            <p className="mt-2 text-sm font-medium text-muted">{label}</p>
           </div>
         ))}
       </div>

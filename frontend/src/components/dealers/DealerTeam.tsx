@@ -101,7 +101,7 @@ export function DealerTeam({ role, onLeft }: { role: DealerRole; onLeft: () => v
           </form>
           {team.invites.length > 0 && (
             <div className="glass rounded-2xl p-6">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Waiting to accept</h3>
+              <h3 className="text-xs font-semibold text-muted">Waiting to accept</h3>
               <ul className="mt-3 space-y-2">
                 {team.invites.map((i) => (
                   <li key={i.id} className="flex items-center gap-2 text-sm">

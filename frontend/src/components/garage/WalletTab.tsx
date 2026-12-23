@@ -40,7 +40,7 @@ export function WalletTab() {
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
       <div className="space-y-4">
         <div className="relative overflow-hidden rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/20 via-surface to-surface p-6">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-ink">
+          <p className="flex items-center gap-2 text-xs font-semibold text-ink">
             <Coins className="h-4 w-4" aria-hidden /> Loyalty points
           </p>
           <p className="mt-3 font-display text-4xl font-extrabold tabular-nums">{formatNumber(wallet.balance)}</p>

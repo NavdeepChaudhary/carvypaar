@@ -13,7 +13,7 @@ export default function OfflinePage() {
       <div className="grid h-16 w-16 place-items-center rounded-2xl bg-accent/10 text-ink">
         <WifiOff className="h-8 w-8" aria-hidden />
       </div>
-      <h1 className="mt-6 font-display text-2xl font-bold uppercase">You&apos;re offline</h1>
+      <h1 className="mt-6 font-display text-2xl font-bold">You&apos;re offline</h1>
       <p className="mt-2 max-w-md text-muted">
         CarVypaar needs an internet connection for live prices, bids and your wallet. Check your connection and try again.
       </p>

@@ -64,7 +64,7 @@ export function BidPanel({ auction, user, isSeller, myMaxBid, onBid }: BidPanelP
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+        <p className="text-[11px] font-semibold text-muted">
           {auction.current_price ? "Current bid" : "Starting bid"}
         </p>
         <AnimatePresence mode="popLayout" initial={false}>
@@ -126,7 +126,7 @@ export function BidPanel({ auction, user, isSeller, myMaxBid, onBid }: BidPanelP
             ))}
           </div>
           <div>
-            <label htmlFor="bid-amount" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            <label htmlFor="bid-amount" className="mb-1.5 block text-xs font-semibold text-muted">
               Your bid (min {formatPrice(auction.min_next_bid)})
             </label>
             <div className="flex gap-2">

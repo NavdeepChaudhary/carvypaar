@@ -189,7 +189,7 @@ export default function CarDetailPage() {
             <div className="neon-line absolute inset-x-6 top-0" aria-hidden />
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink">{car.year} · {car.make}</p>
+                <p className="text-xs font-semibold text-ink">{car.year} · {car.make}</p>
                 <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight">{car.title}</h1>
               </div>
               <FavoriteButton
@@ -276,7 +276,7 @@ export default function CarDetailPage() {
           {car.listing_type === "sale" && car.status === "active" && <EmiCalculator price={car.price} />}
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 }} className="glass rounded-2xl p-6">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Seller</h2>
+            <h2 className="text-xs font-semibold text-muted">Seller</h2>
             {car.dealership ? (
               <>
                 <div className="mt-4 flex items-center gap-4">

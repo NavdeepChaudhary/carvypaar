@@ -15,7 +15,7 @@ export const RATING_STYLES: Record<PriceRating, { label: string; className: stri
   },
   fair: {
     label: "Fair price",
-    className: "bg-neon/85 text-black shadow-glow-cyan",
+    className: "bg-neon/90 text-white dark:text-black shadow-glow-cyan",
     hint: "In line with what our AI expects for this car",
   },
   overpriced: {

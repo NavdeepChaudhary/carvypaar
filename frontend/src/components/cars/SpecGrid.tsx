@@ -23,7 +23,7 @@ export function CarDetails({ car }: { car: ListingDetail }) {
   return (
     <>
       <section aria-labelledby="specs-heading" className="glass rounded-2xl p-6">
-        <h2 id="specs-heading" className="font-display text-lg font-bold uppercase tracking-wide">Specifications</h2>
+        <h2 id="specs-heading" className="font-display text-lg font-bold">Specifications</h2>
         <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {specs.map(({ icon: Icon, label, value }, i) => (
             <motion.div
@@ -34,7 +34,7 @@ export function CarDetails({ car }: { car: ListingDetail }) {
               className="rounded-xl border border-line/60 bg-elevated/40 p-4"
             >
               <Icon className="h-5 w-5 text-ink" aria-hidden />
-              <dt className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{label}</dt>
+              <dt className="mt-3 text-[11px] font-semibold text-muted">{label}</dt>
               <dd className="mt-1 truncate font-semibold" title={value}>{value}</dd>
             </motion.div>
           ))}
@@ -43,14 +43,14 @@ export function CarDetails({ car }: { car: ListingDetail }) {
 
       {car.description && (
         <section aria-labelledby="desc-heading" className="glass rounded-2xl p-6">
-          <h2 id="desc-heading" className="font-display text-lg font-bold uppercase tracking-wide">About this car</h2>
+          <h2 id="desc-heading" className="font-display text-lg font-bold">About this car</h2>
           <p className="mt-4 whitespace-pre-line leading-relaxed text-fg/85">{car.description}</p>
         </section>
       )}
 
       {car.features.length > 0 && (
         <section aria-labelledby="features-heading" className="glass rounded-2xl p-6">
-          <h2 id="features-heading" className="font-display text-lg font-bold uppercase tracking-wide">Features</h2>
+          <h2 id="features-heading" className="font-display text-lg font-bold">Features</h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {car.features.map((f) => (
               <li key={f} className="flex items-center gap-3 text-sm">

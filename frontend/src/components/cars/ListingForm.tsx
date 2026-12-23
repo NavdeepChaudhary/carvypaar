@@ -96,7 +96,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="glass space-y-5 rounded-2xl p-6">
       <legend className="sr-only">{title}</legend>
-      <h2 aria-hidden className="font-display text-lg font-bold uppercase tracking-wide">{title}</h2>
+      <h2 aria-hidden className="font-display text-lg font-bold">{title}</h2>
       {children}
     </fieldset>
   );

@@ -44,7 +44,7 @@ export function EmiCalculator({ price }: { price: number }) {
 
   return (
     <section className="glass rounded-2xl p-6" aria-labelledby="emi-title">
-      <h2 id="emi-title" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+      <h2 id="emi-title" className="flex items-center gap-2 text-xs font-semibold text-muted">
         <Calculator className="h-4 w-4" aria-hidden /> EMI calculator
       </h2>
       <p className="mt-3 font-display text-3xl font-extrabold text-ink tabular-nums" aria-live="polite">

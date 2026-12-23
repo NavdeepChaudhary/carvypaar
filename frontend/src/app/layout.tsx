@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Anek_Latin, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { DemoBanner } from "@/components/DemoBanner";
@@ -14,7 +14,8 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const display = Poppins({ subsets: ["latin"], variable: "--font-display", weight: ["500", "600", "700", "800", "900"], display: "swap" });
+// Anek is from an Indian foundry: wide, sturdy and it has a proper rupee sign for prices.
+const display = Anek_Latin({ subsets: ["latin"], variable: "--font-display", axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

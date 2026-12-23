@@ -160,8 +160,8 @@ function BrowseCars() {
     <div className="container-page pb-20 pt-10">
       <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Marketplace</p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold uppercase sm:text-4xl">Find your next car</h1>
+          <p className="text-xs font-semibold text-ink">Marketplace</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Find your next car</h1>
           <p className="mt-2 text-sm text-muted" aria-live="polite">
             {loading && !data ? "Searching…" : `${formatNumber(data?.total ?? 0)} cars available`}
           </p>

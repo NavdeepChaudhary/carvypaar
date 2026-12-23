@@ -1,18 +1,9 @@
-import {
-  ArrowRight,
-  BadgeCheck,
-  Car,
-  ChevronRight,
-  Gauge,
-  Gavel,
-  Handshake,
-  KeyRound,
-  Search,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, BadgeCheck, Car, Gauge, Gavel, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { Hero } from "@/components/Hero";
+import { DealGauge } from "@/components/home/DealGauge";
+import { HowItWorks } from "@/components/home/HowItWorks";
 import { LiveAuctionsStrip } from "@/components/home/LiveAuctionsStrip";
 import { RecentlyViewed } from "@/components/home/RecentlyViewed";
 import { LiveStats } from "@/components/home/LiveStats";
@@ -26,14 +17,6 @@ const BODY_TYPES = [
   { value: "suv", label: "SUVs", blurb: "Room for everything", photo: "1533473359331-0135ef1b58bf" },
   { value: "coupe", label: "Coupes", blurb: "Built to thrill", photo: "1503376780353-7e6692767b70" },
   { value: "convertible", label: "Convertibles", blurb: "Roof down, sun out", photo: "1525609004556-c46c7d6cf023" },
-];
-
-const STEPS = [
-  { icon: Search, title: "Search", body: "Filter by make, budget, fuel and more." },
-  { icon: Gauge, title: "Check the price", body: "Our AI says if it's a great deal, fair or overpriced." },
-  { icon: Gavel, title: "Bid or offer", body: "Win a live auction or send the seller an offer." },
-  { icon: Handshake, title: "Meet the seller", body: "Message in the app and inspect the car." },
-  { icon: KeyRound, title: "Drive home", body: "Close the deal and enjoy the road." },
 ];
 
 const FEATURES = [
@@ -79,29 +62,25 @@ export default function HomePage() {
             View all cars <ArrowRight className="h-4 w-4 text-ink dark:text-accent" aria-hidden />
           </Link>
         </div>
-        <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <ul className="-mx-4 mt-8 flex snap-x gap-3 overflow-x-auto px-4 lg:mx-0 lg:h-96 lg:overflow-visible lg:px-0">
           {BODY_TYPES.map((t) => (
-            <li key={t.value}>
+            <li
+              key={t.value}
+              className="group h-72 w-3/5 shrink-0 snap-center transition-[flex-grow] duration-500 ease-out sm:w-2/5 lg:h-auto lg:w-0 lg:shrink lg:grow lg:focus-within:grow-[2.6] lg:hover:grow-[2.6]"
+            >
               <Link
                 href={`/cars?body_type=${t.value}`}
-                className="glass group flex h-full flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift"
+                className="relative block h-full overflow-hidden rounded-2xl bg-navy-soft text-white"
               >
-                <div className="aspect-[4/3] overflow-hidden bg-elevated">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={img(t.photo, 500)}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                </div>
-                <div className="flex flex-1 items-center justify-between gap-2 p-4">
-                  <div>
-                    <h3 className="font-display font-bold">{t.label}</h3>
-                    <p className="text-xs text-muted">{t.blurb}</p>
-                  </div>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-ink transition-transform group-hover:translate-x-1 dark:text-accent" aria-hidden />
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img(t.photo, 900)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-navy via-navy/30 to-transparent" />
+                <span className="absolute inset-x-5 bottom-5 whitespace-nowrap">
+                  <span className="block font-display text-xl font-bold">{t.label}</span>
+                  <span className="block text-sm text-white/80 transition-opacity duration-300 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+                    {t.blurb}
+                  </span>
+                </span>
               </Link>
             </li>
           ))}
@@ -117,7 +96,7 @@ export default function HomePage() {
           <div className="relative max-w-xs">
             <p className="text-sm font-semibold text-white/80">Live auctions</p>
             <p className="mt-1 font-display text-3xl font-extrabold leading-tight">
-              Bid live. <span className="text-accent">Win fair.</span>
+              Bid live. Win fair.
             </p>
             <p className="mt-2 text-sm text-white/75">A late bid extends the clock, so nobody gets sniped at the last second.</p>
             <Link
@@ -130,17 +109,11 @@ export default function HomePage() {
         </div>
 
         <div className="relative overflow-hidden rounded-2xl border border-line bg-surface p-8 sm:p-10">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={img("1583121274602-3e2820c69888", 1000)}
-            alt=""
-            className="absolute inset-y-0 right-0 h-full w-1/2 object-cover"
-          />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-surface via-surface/95 to-transparent" />
-          <div className="relative max-w-xs">
+          <DealGauge className="mb-6 w-full max-w-[17rem] sm:absolute sm:bottom-8 sm:right-6 sm:mb-0 sm:w-[44%]" />
+          <div className="relative sm:max-w-[15rem]">
             <p className="text-sm font-semibold text-muted">AI price check</p>
             <p className="mt-1 font-display text-3xl font-extrabold leading-tight">
-              What&apos;s your car <span className="text-ink dark:text-accent">really worth?</span>
+              What&apos;s your car really worth?
             </p>
             <p className="mt-2 text-sm text-muted">A free estimate in seconds, with the factors behind it.</p>
             <Link
@@ -157,50 +130,26 @@ export default function HomePage() {
       <TopPicks />
       <LiveAuctionsStrip />
 
-      {/* How it works */}
-      <section className="container-page pt-20" aria-labelledby="how-heading">
-        <h2 id="how-heading" className="section-title text-center">How it works</h2>
-        <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-          {STEPS.map(({ icon: Icon, title, body }, i) => (
-            <li key={title} className="relative flex flex-col items-center text-center">
-              {i < STEPS.length - 1 && (
-                <span aria-hidden className="absolute left-[calc(50%+2.5rem)] top-8 hidden h-px w-[calc(100%-5rem)] border-t-2 border-dashed border-line lg:block" />
-              )}
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-accent/20 text-ink dark:text-accent">
-                <Icon className="h-7 w-7" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-display font-bold">
-                <span className="text-ink dark:text-accent">{i + 1}.</span> {title}
-              </h3>
-              <p className="mt-1 max-w-[14rem] text-sm text-muted">{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <HowItWorks />
 
       {/* Why CarVypaar */}
-      <section className="container-page pt-20" aria-labelledby="why-heading">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-ink dark:text-accent">Why CarVypaar</p>
-          <h2 id="why-heading" className="section-title mt-2">Built for people who love cars</h2>
-        </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="container-page grid gap-10 pt-24 lg:grid-cols-[1fr_2fr]" aria-labelledby="why-heading">
+        <h2 id="why-heading" className="section-title max-w-xs">Built for people who love cars</h2>
+        <dl className="grid gap-x-10 sm:grid-cols-2">
           {FEATURES.map(({ icon: Icon, title, body }) => (
-            <article key={title} className="glass group rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-lift">
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-accent/15 text-ink transition-colors group-hover:bg-accent group-hover:text-on-accent dark:text-accent">
-                <Icon className="h-6 w-6" aria-hidden />
-              </div>
-              <h3 className="mt-5 font-display text-lg font-bold">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
-            </article>
+            <div key={title} className="border-t border-line py-6">
+              <dt className="flex items-center gap-3 font-display text-lg font-bold">
+                <Icon className="h-5 w-5 text-ink dark:text-accent" aria-hidden /> {title}
+              </dt>
+              <dd className="mt-2 text-sm leading-relaxed text-muted">{body}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </section>
 
       {/* Closing call to action */}
       <section className="container-page pb-20 pt-20" aria-label="Get started">
         <div className="relative overflow-hidden rounded-3xl bg-navy px-8 py-12 text-white sm:px-12">
-          <div aria-hidden className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
           <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-xl">
               <p className="flex items-center gap-2 text-sm font-semibold text-accent">

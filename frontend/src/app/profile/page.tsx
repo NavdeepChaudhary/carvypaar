@@ -116,7 +116,7 @@ function EditProfileForm({ user }: { user: User }) {
       transition={{ delay: 0.05 }}
       className="glass space-y-5 rounded-2xl p-6"
     >
-      <h2 className="font-display text-lg font-bold uppercase tracking-wide">Edit profile</h2>
+      <h2 className="font-display text-lg font-bold">Edit profile</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <Input label="Full name" value={form.full_name} maxLength={120} error={errors.full_name}
           onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
@@ -176,7 +176,7 @@ function SignInSecurityCard({ user }: { user: User }) {
       className="glass space-y-4 rounded-2xl p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-display text-lg font-bold uppercase tracking-wide">Sign-in &amp; security</h2>
+          <h2 className="font-display text-lg font-bold">Sign-in &amp; security</h2>
           <p className="mt-1 text-sm text-muted">
             {hasPassword
               ? <>You can sign in with your email and password{user.has_google ? " or with Google" : ""}.</>

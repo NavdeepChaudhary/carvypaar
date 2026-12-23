@@ -2,18 +2,14 @@
 
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { BadgeCheck, Car, Gauge, Gavel, Search, Tag } from "lucide-react";
+import { Car, Gauge, Gavel, Search, Tag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { BODY_OPTIONS, FUEL_OPTIONS } from "@/lib/constants";
-
-const SCENERY =
-  "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2400&q=70";
-
-const HERO_CAR =
-  "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1600&q=80";
+import type { DrawnBody } from "@/components/home/CarArt";
+import { HeroCar } from "@/components/home/HeroCar";
+import { BODY_OPTIONS, FUEL_OPTIONS, labelFor } from "@/lib/constants";
 
 const PRICE_OPTIONS = [
   { value: "", label: "Any price" },
@@ -23,29 +19,28 @@ const PRICE_OPTIONS = [
   { value: "5000000", label: "Under ₹50 L" },
 ];
 
-const TRUST = [
-  { icon: BadgeCheck, title: "Verified listings", sub: "Reviewed before going live" },
-  { icon: Gauge, title: "AI price check", sub: "Great deal, fair or overpriced" },
-  { icon: Gavel, title: "Fair auctions", sub: "Anti-sniping protection" },
-];
+/** Body types with their own hero car, in the order of the picker. */
+const DRAWN: DrawnBody[] = ["hatchback", "sedan", "suv", "coupe", "convertible"];
+const isDrawn = (v: string): v is DrawnBody => (DRAWN as string[]).includes(v);
 
 type Tab = "buy" | "auction" | "sell";
-const TABS: { id: Tab; label: string; icon: typeof Car }[] = [
-  { id: "buy", label: "Buy a car", icon: Car },
-  { id: "auction", label: "Live auctions", icon: Gavel },
-  { id: "sell", label: "Sell my car", icon: Tag },
+const TABS: { id: Tab; label: string; short: string; icon: typeof Car }[] = [
+  { id: "buy", label: "Buy a car", short: "Buy", icon: Car },
+  { id: "auction", label: "Live auctions", short: "Auctions", icon: Gavel },
+  { id: "sell", label: "Sell my car", short: "Sell", icon: Tag },
 ];
 
 const fieldClass =
   "h-12 w-full rounded-lg border border-line bg-bg px-3 text-sm text-fg focus:border-accent focus:outline-none";
 const labelClass = "mb-1.5 block text-xs font-semibold text-muted";
 
-/** Homepage hero: headline, featured car photo and the tabbed search panel. */
+/** Homepage hero: a car that follows the chosen body type, and the tabbed search panel. */
 export function Hero() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("buy");
   const [query, setQuery] = useState("");
   const [body, setBody] = useState("");
+  const [car, setCar] = useState<DrawnBody>("sedan");
   const [fuel, setFuel] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
 
@@ -59,90 +54,65 @@ export function Hero() {
     router.push(`/cars${params.size ? `?${params}` : ""}`);
   };
 
+  const pickBody = (value: string) => {
+    setBody(value);
+    if (isDrawn(value)) setCar(value); // other body types keep the car that's already there
+  };
+
   return (
     <section className="relative">
-      <div className="relative overflow-hidden">
-        {/* Scenic backdrop, washed out on the text side so the headline stays readable. */}
-        <div aria-hidden className="absolute inset-0 bg-cover bg-center opacity-35 dark:opacity-25" style={{ backgroundImage: `url(${SCENERY})` }} />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-bg via-bg/85 to-bg/30" />
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
-
-        <div className="container-page relative grid items-center gap-6 pb-36 pt-10 lg:grid-cols-[1fr_1.15fr] lg:pb-40 lg:pt-14">
-          <div>
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-ink"
-            >
-              <span className="h-2 w-2 animate-pulse-glow rounded-full bg-accent" aria-hidden />
-              Live auctions every day
-            </motion.p>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl"
-            >
-              Drive what moves you.
-              <br />
-              <span className="relative inline-block text-ink dark:text-accent">
-                Your way.
-                <span aria-hidden className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-accent/40" />
-              </span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="mt-6 max-w-lg text-base text-muted sm:text-lg"
-            >
+      {/* Night road: the car drives in and its headlights light up the headline. */}
+      <div className="relative overflow-hidden bg-navy text-white">
+        <div className="container-page relative grid gap-10 pb-40 pt-12 lg:grid-cols-[1fr_1.25fr] lg:items-end lg:gap-8 lg:pb-44 lg:pt-20">
+          <div className="relative z-10 lg:pb-16">
+            <h1 className="max-w-xl animate-lit font-display text-5xl font-extrabold leading-[0.98] tracking-tight sm:text-6xl xl:text-7xl">
+              Drive what moves you, your way.
+            </h1>
+            <p className="mt-6 max-w-md text-base leading-relaxed text-white/90 sm:text-lg">
               Buy, sell and bid on the cars you love. Every listing gets an AI price check, so you know a great
               deal when you see one.
-            </motion.p>
-
-            <motion.ul
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="mt-8 grid max-w-xl gap-4 sm:grid-cols-3"
-            >
-              {TRUST.map(({ icon: Icon, title, sub }) => (
-                <li key={title} className="flex items-start gap-2.5">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-accent/50 bg-surface text-ink dark:text-accent">
-                    <Icon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-bold">{title}</span>
-                    <span className="block text-xs text-muted">{sub}</span>
-                  </span>
-                </li>
-              ))}
-            </motion.ul>
+            </p>
           </div>
 
-          {/* Featured car photo */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.15, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="relative"
-          >
-            <div aria-hidden className="absolute -inset-4 rounded-[2rem] bg-accent/20 blur-2xl" />
-            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border-4 border-surface shadow-lift">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={HERO_CAR} alt="A white BMW sports sedan" className="h-full w-full object-cover" />
+          <div className="relative -mr-4 sm:mr-0">
+            <div aria-hidden className="absolute -bottom-10 left-1/2 h-14 w-[300vw] -translate-x-1/2 bg-navy-soft">
+              <div className="absolute inset-x-0 bottom-3 h-1 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.4)_0_56px,transparent_56px_120px)]" />
             </div>
-          </motion.div>
+            <HeroCar type={car} />
+          </div>
+        </div>
+
+        <div className="container-page absolute inset-x-0 bottom-20 z-10 lg:bottom-24">
+          <div className="flex gap-1 overflow-x-auto lg:justify-end" role="group" aria-label="Pick a body type">
+            {DRAWN.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={body === t}
+                onClick={() => {
+                  setTab("buy");
+                  pickBody(body === t ? "" : t);
+                }}
+                className={clsx(
+                  "relative shrink-0 rounded-full px-3 py-2 text-sm font-semibold transition-colors",
+                  body === t ? "text-on-accent" : "text-white/80 hover:text-white",
+                )}
+              >
+                {body === t && (
+                  <motion.span layoutId="hero-body-pill" className="absolute inset-0 rounded-full bg-accent" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                )}
+                <span className="relative">{labelFor(BODY_OPTIONS, t)}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Search panel, overlapping the bottom of the hero like a booking widget. */}
-      <div className="container-page relative z-10 -mt-28 lg:-mt-32">
-        <div className="max-w-5xl">
+      <div className="container-page relative z-10 -mt-16">
+        <div>
           <div className="flex gap-1" role="tablist" aria-label="What do you want to do?">
-            {TABS.map(({ id, label, icon: Icon }) => (
+            {TABS.map(({ id, label, short, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -153,12 +123,12 @@ export function Hero() {
                 onClick={() => setTab(id)}
                 className={clsx(
                   "flex items-center gap-2 rounded-t-xl px-4 py-3 text-sm font-semibold transition-colors",
-                  tab === id ? "bg-surface text-fg shadow-card" : "bg-surface/60 text-muted hover:text-fg",
+                  tab === id ? "bg-surface text-fg shadow-card" : "bg-navy-soft text-white/75 hover:text-white",
                 )}
               >
                 <Icon className={clsx("h-4 w-4", tab === id && "text-ink dark:text-accent")} aria-hidden />
                 <span className="hidden sm:inline">{label}</span>
-                <span className="sm:hidden">{label.split(" ").slice(-1)[0]}</span>
+                <span className="sm:hidden">{short}</span>
               </button>
             ))}
           </div>
@@ -187,7 +157,7 @@ export function Hero() {
                 </div>
                 <div>
                   <label htmlFor="hero-body" className={labelClass}>Body type</label>
-                  <select id="hero-body" value={body} onChange={(e) => setBody(e.target.value)} className={fieldClass}>
+                  <select id="hero-body" value={body} onChange={(e) => pickBody(e.target.value)} className={fieldClass}>
                     <option value="">Any body</option>
                     {BODY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>

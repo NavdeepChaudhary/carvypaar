@@ -124,10 +124,10 @@ export default function PriceCheckPage() {
     <div className="container-page pb-20 pt-10">
       <header className="relative overflow-hidden rounded-3xl border border-line/60 bg-gradient-to-br from-neon/15 via-surface to-accent/15 p-8 sm:p-12">
         <div className="absolute -left-12 -top-12 h-56 w-56 rounded-full bg-neon/20 blur-3xl" aria-hidden />
-        <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-neon">
+        <p className="relative flex items-center gap-2 text-xs font-semibold text-neon">
           <Sparkles className="h-4 w-4" aria-hidden /> AI price predictor
         </p>
-        <h1 className="relative mt-3 font-display text-3xl font-extrabold uppercase sm:text-5xl">What&apos;s my car worth?</h1>
+        <h1 className="relative mt-3 font-display text-3xl font-extrabold sm:text-5xl">What&apos;s my car worth?</h1>
         <p className="relative mt-3 max-w-xl text-sm text-muted sm:text-base">
           Get an instant market estimate with a realistic price range, and see exactly what pushes your car&apos;s value up or down.
         </p>
@@ -198,7 +198,7 @@ export default function PriceCheckPage() {
                   )}
                 </div>
                 <div className="glass rounded-2xl p-6">
-                  <h2 className="mb-4 font-display text-sm font-bold uppercase tracking-wide">What drives this price</h2>
+                  <h2 className="mb-4 font-display text-sm font-bold">What drives this price</h2>
                   <FactorList factors={result.factors} />
                 </div>
                 <Link href="/sell" className="block rounded-2xl border border-accent/40 bg-accent/10 p-5 text-center font-semibold text-ink hover:bg-accent hover:text-on-accent">
@@ -209,7 +209,7 @@ export default function PriceCheckPage() {
               <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                 className="glass flex flex-col items-center rounded-2xl p-10 text-center">
                 <Gauge className="h-14 w-14 text-neon/60" aria-hidden />
-                <p className="mt-4 font-display font-bold uppercase tracking-wide">Your estimate appears here</p>
+                <p className="mt-4 font-display font-bold">Your estimate appears here</p>
                 <p className="mt-2 text-sm text-muted">Fill in the details and hit Estimate value.</p>
               </motion.div>
             )}

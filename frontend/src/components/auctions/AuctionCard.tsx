@@ -29,17 +29,17 @@ export function AuctionCard({ data, index = 0 }: { data: AuctionCardData; index?
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 8) * 0.05, duration: 0.4 }}
       className={clsx(
-        "glass group relative overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1",
-        live ? "border-accent/40 animate-pulse-glow hover:border-accent" : "hover:border-accent/50 hover:shadow-glow",
+        "glass group relative overflow-hidden rounded-2xl transition-all duration-300",
+        live ? "border-accent/40 animate-pulse-glow hover:border-accent" : "hover:border-accent hover:shadow-lift",
       )}
     >
       <Link href={`/auctions/${auction.id}`} className="block">
         <div className="relative aspect-[16/10] overflow-hidden">
           <CarImage src={listing.cover_image} alt={listing.title}
-            className={clsx("h-full w-full transition-transform duration-700 group-hover:scale-110", ended && "grayscale-[60%]")} />
+            className={clsx("h-full w-full transition-transform duration-700 ease-out group-hover:scale-105", ended && "grayscale-[60%]")} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" aria-hidden />
           <span className={clsx(
-            "absolute left-3 top-3 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider",
+            "absolute left-3 top-3 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold",
             live ? "bg-accent text-on-accent" : upcoming ? "bg-neon/20 text-neon backdrop-blur" : "bg-black/60 text-on-accent/80 backdrop-blur",
           )}>
             {live && <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" aria-hidden />}
@@ -51,6 +51,7 @@ export function AuctionCard({ data, index = 0 }: { data: AuctionCardData; index?
                 targetMs={parseUtc(upcoming ? auction.start_time : auction.end_time)}
                 offsetMs={offset}
                 size="sm"
+                onPhoto
                 label={upcoming ? "Starts in" : "Ends in"}
               />
             ) : (
@@ -61,11 +62,11 @@ export function AuctionCard({ data, index = 0 }: { data: AuctionCardData; index?
           </div>
         </div>
         <div className="p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink">{listing.year} · {listing.make}</p>
+          <p className="text-sm font-medium text-muted">{listing.year} {listing.make}</p>
           <h3 className="mt-1 line-clamp-1 font-semibold" title={listing.title}>{listing.title}</h3>
           <div className="mt-4 flex items-end justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+              <p className="text-xs font-medium text-muted">
                 {ended ? (auction.final_price ? "Sold for" : "High bid") : auction.current_price ? "Current bid" : "Starting bid"}
               </p>
               <p className="font-display text-xl font-extrabold">

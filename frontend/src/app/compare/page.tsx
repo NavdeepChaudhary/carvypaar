@@ -101,8 +101,8 @@ export default function ComparePage() {
 
   return (
     <div className="container-page pb-24 pt-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink">Side by side</p>
-      <h1 className="mt-2 font-display text-3xl font-extrabold uppercase sm:text-4xl">Compare cars</h1>
+      <p className="text-xs font-semibold text-ink">Side by side</p>
+      <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Compare cars</h1>
 
       {ids.length === 0 ? (
         <div className="mt-8">
