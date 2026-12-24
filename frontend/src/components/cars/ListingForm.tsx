@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
 import { PlateField } from "@/components/cars/PlateField";
+import { VariantField } from "@/components/cars/VariantField";
 import { AiPriceHint } from "@/components/price/AiPriceHint";
 import { Button } from "@/components/ui/Button";
 import { Input, TextArea } from "@/components/ui/Input";
@@ -11,6 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { BODY_OPTIONS, CONDITION_OPTIONS, FUEL_OPTIONS, TRANSMISSION_OPTIONS } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
+import { findNewCar, loadNewCars, makeNames, modelNames, type NewCar } from "@/lib/newCars";
 import type { PlateInfo } from "@/lib/rto";
 import type { ListingInput, MakeModels, PricePredictRequest } from "@/lib/types";
 
@@ -124,11 +126,14 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
   const [submitting, setSubmitting] = useState(false);
   const [featureDraft, setFeatureDraft] = useState("");
   const [makes, setMakes] = useState<MakeModels[]>([]);
+  const [newCars, setNewCars] = useState<NewCar[]>([]);
+  const [variant, setVariant] = useState("");
   const makeListId = useId();
   const modelListId = useId();
 
   useEffect(() => {
     listingsApi.makes().then(setMakes).catch(() => setMakes([]));
+    loadNewCars().then(setNewCars).catch(() => undefined); // the form works without it
   }, []);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -149,6 +154,39 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     cityFromPlate.current = info?.city ?? "";
     set("location", cityFromPlate.current);
     setCityFilled(!!cityFromPlate.current);
+  };
+
+  const newCar = useMemo(() => findNewCar(newCars, form.make, form.model), [newCars, form.make, form.model]);
+  // The title we suggested. Like the city, it's only replaced while the seller hasn't changed it.
+  const suggestedTitle = useRef("");
+  // A different car: drop what the last variant filled in, so its fuel or gearbox can't be left behind.
+  const filledFor = useRef<NewCar | null>(null);
+  useEffect(() => {
+    if (!filledFor.current || filledFor.current === newCar) return;
+    filledFor.current = null;
+    setVariant("");
+    const ours = suggestedTitle.current;
+    setForm((f) => ({ ...f, fuel_type: "", transmission: "", body_type: "", title: f.title === ours ? "" : f.title }));
+  }, [newCar]);
+  const titleFor = (year: string, car: NewCar, name: string) => `${year} ${car.make} ${car.model} ${name}`.trim().slice(0, 150);
+  const onYear = (year: string) => {
+    set("year", year);
+    if (!newCar || !variant || form.title !== suggestedTitle.current) return;
+    suggestedTitle.current = titleFor(year, newCar, variant);
+    set("title", suggestedTitle.current);
+  };
+  const onPickVariant = (name: string) => {
+    setVariant(name);
+    const picked = newCar?.variants.find((v) => v[0] === name);
+    if (!newCar || !picked) return;
+    filledFor.current = newCar;
+    const keepTitle = form.title.trim() !== "" && form.title !== suggestedTitle.current;
+    const title = titleFor(form.year, newCar, name);
+    if (!keepTitle) suggestedTitle.current = title;
+    setForm((f) => ({
+      ...f, fuel_type: picked[1], transmission: picked[2], body_type: newCar.body, title: keepTitle ? f.title : title,
+    }));
+    setErrors((e) => ({ ...e, fuel_type: undefined, transmission: undefined, body_type: undefined, title: keepTitle ? e.title : undefined }));
   };
 
   const addFeature = (raw: string) => {
@@ -187,7 +225,9 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     onPriceChange?.(Number(form.price) || 0);
   }, [form.price, onPriceChange]);
 
-  const modelSuggestions = makes.find((m) => m.make.toLowerCase() === form.make.trim().toLowerCase())?.models ?? [];
+  const modelSuggestions = modelNames(
+    newCars, form.make, makes.find((m) => m.make.toLowerCase() === form.make.trim().toLowerCase())?.models ?? [],
+  );
   const price = Number(form.price);
 
   // Ask the AI for a price only once the car is fully described.
@@ -212,14 +252,15 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <Section title="The basics">
         <PlateField onRead={onPlateRead} onAddToListing={addFeature} features={form.features} />
-        <Input label="Listing title" placeholder="2021 BMW M340i xDrive, single owner" maxLength={150} {...bind("title")} />
         <div className="grid gap-5 sm:grid-cols-3">
           <Input label="Make" list={makeListId} placeholder="BMW" maxLength={60} autoComplete="off" {...bind("make")} />
-          <datalist id={makeListId}>{makes.map((m) => <option key={m.make} value={m.make} />)}</datalist>
+          <datalist id={makeListId}>{makeNames(newCars, makes.map((m) => m.make)).map((m) => <option key={m} value={m} />)}</datalist>
           <Input label="Model" list={modelListId} placeholder="M340i" maxLength={60} autoComplete="off" {...bind("model")} />
           <datalist id={modelListId}>{modelSuggestions.map((m) => <option key={m} value={m} />)}</datalist>
-          <Input label="Year" type="number" inputMode="numeric" placeholder={String(new Date().getFullYear())} {...bind("year")} />
+          <Input label="Year" type="number" inputMode="numeric" placeholder={String(new Date().getFullYear())} {...bind("year")} onChange={(e) => onYear(e.target.value)} />
         </div>
+        {newCar && <VariantField car={newCar} value={variant} onPick={onPickVariant} />}
+        <Input label="Listing title" placeholder="2021 BMW M340i xDrive, single owner" maxLength={150} {...bind("title")} />
       </Section>
 
       <Section title="Specs">
