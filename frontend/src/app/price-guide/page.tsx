@@ -21,7 +21,8 @@ export default function PriceGuidePage() {
       <PriceGuide cars={cars} />
       <p className="mt-6 max-w-2xl text-sm leading-relaxed text-muted">
         Typical price is the middle asking price. The usual range covers the middle half of the cars, across all years
-        and variants. Models with fewer than 5 cars are left out. Source: Used Cars Dataset by mrmars1010 on Kaggle.
+        and variants. We leave out models with fewer than 5 cars, and single years with fewer than 3. Prices based on only a
+        few cars are a rough guide. Source: Used Cars Dataset by mrmars1010 on Kaggle.
       </p>
       <p className="mt-6">
         Want a figure for your own car?{" "}
