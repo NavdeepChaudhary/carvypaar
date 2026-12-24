@@ -1,8 +1,9 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
+import { PlateField } from "@/components/cars/PlateField";
 import { AiPriceHint } from "@/components/price/AiPriceHint";
 import { Button } from "@/components/ui/Button";
 import { Input, TextArea } from "@/components/ui/Input";
@@ -10,6 +11,7 @@ import { Select } from "@/components/ui/Select";
 import { BODY_OPTIONS, CONDITION_OPTIONS, FUEL_OPTIONS, TRANSMISSION_OPTIONS } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
+import type { PlateInfo } from "@/lib/rto";
 import type { ListingInput, MakeModels, PricePredictRequest } from "@/lib/types";
 
 /** Form state keeps numbers as strings so inputs can be empty while typing. */
@@ -139,6 +141,16 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     onChange: (e: { target: { value: string } }) => set(key, e.target.value),
   });
 
+  // The city the car number filled in. We only replace or clear our own value, never the seller's.
+  const cityFromPlate = useRef("");
+  const [cityFilled, setCityFilled] = useState(false);
+  const onPlateRead = (info: PlateInfo | null) => {
+    if (form.location.trim() && form.location !== cityFromPlate.current) return;
+    cityFromPlate.current = info?.city ?? "";
+    set("location", cityFromPlate.current);
+    setCityFilled(!!cityFromPlate.current);
+  };
+
   const addFeature = (raw: string) => {
     const value = raw.trim().replace(/\s+/g, " ").slice(0, 50);
     if (!value || form.features.length >= 30) return;
@@ -199,6 +211,7 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <Section title="The basics">
+        <PlateField onRead={onPlateRead} onAddToListing={addFeature} features={form.features} />
         <Input label="Listing title" placeholder="2021 BMW M340i xDrive, single owner" maxLength={150} {...bind("title")} />
         <div className="grid gap-5 sm:grid-cols-3">
           <Input label="Make" list={makeListId} placeholder="BMW" maxLength={60} autoComplete="off" {...bind("make")} />
@@ -237,7 +250,14 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
             }
             {...bind("price")}
           />
-          <Input label="Location" placeholder="Mumbai" maxLength={120} autoComplete="address-level2" {...bind("location")} />
+          <Input
+            label="Location"
+            placeholder="Mumbai"
+            maxLength={120}
+            autoComplete="address-level2"
+            hint={cityFilled && form.location === cityFromPlate.current ? "Filled from the car number. Change it if the car is somewhere else now." : undefined}
+            {...bind("location")}
+          />
         </div>
       </Section>
 
