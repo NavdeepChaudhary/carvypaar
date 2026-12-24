@@ -8,6 +8,8 @@ Set SUPABASE_DATABASE_URL on the server and deploy. On start, deploy/render/api-
   leaves the previous version of the site running on the old database.
 * Once the new database holds members it is left alone, and the old one isn't contacted again,
   so later starts work after the old database is gone.
+* If the old database is already gone or suspended there is nothing to copy from. Setting
+  SUPABASE_START_EMPTY=true then starts the site with empty tables instead of stopping.
 * Never prints a connection string: they contain passwords.
 """
 from __future__ import annotations
@@ -93,7 +95,7 @@ def copy_all(source: Engine, target: Engine) -> dict[str, int]:
     return copied
 
 
-def move(old_url: str, new_url: str) -> None:
+def move(old_url: str, new_url: str, start_empty: bool = False) -> None:
     check_supabase_url(new_url)
     new_url = Settings._psycopg_driver(new_url)
     target = create_engine(new_url, pool_pre_ping=True)
@@ -109,6 +111,8 @@ def move(old_url: str, new_url: str) -> None:
         raise MoveError("Couldn't connect to the new database or create its tables. Check SUPABASE_DATABASE_URL.")
     if has_members(target):
         print("Using the new database (data already moved).")
+    elif start_empty:
+        print("Starting with an empty database (SUPABASE_START_EMPTY is set). Nothing was copied.")
     else:
         print("Copying all data to the new database...")
         copied = copy_all(create_engine(Settings._psycopg_driver(old_url)), target)
@@ -123,7 +127,7 @@ def main() -> int:
         print("SUPABASE_DATABASE_URL isn't set", file=sys.stderr)
         return 1
     try:
-        move(old, new)
+        move(old, new, os.environ.get("SUPABASE_START_EMPTY", "").strip().lower() in ("1", "true", "yes"))
     except MoveError as exc:
         print(f"DATABASE MOVE STOPPED: {exc}", file=sys.stderr)
         return 1

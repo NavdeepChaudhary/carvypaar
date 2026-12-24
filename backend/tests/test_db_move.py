@@ -41,3 +41,14 @@ def test_copy(capsys):
             assert x.scalar(q) == y.scalar(q), table
         assert y.scalar(text("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND NOT rowsecurity")) == 0
         assert y.scalar(text("SELECT nextval(pg_get_serial_sequence('users','id'))")) > y.scalar(text("SELECT max(id) FROM users"))
+
+
+def test_start_empty_never_contacts_the_old_database(monkeypatch, capsys):
+    from app.db import move as mod
+
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0, "stderr": ""})())
+    monkeypatch.setattr(mod, "has_members", lambda engine: False)
+    monkeypatch.setattr(mod, "protect_tables", lambda engine: 0)
+    monkeypatch.setattr(mod, "copy_all", lambda *a: pytest.fail("must not copy"))
+    move("postgresql://gone:gone@localhost:1/gone", GOOD, start_empty=True)
+    assert "empty database" in capsys.readouterr().out
