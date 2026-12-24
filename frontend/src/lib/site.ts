@@ -16,7 +16,7 @@ export const SITE_URL = (
 export const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 
 /** Date the legal pages were last changed. Update it whenever their wording changes. */
-export const LEGAL_UPDATED = "24 November 2026";
+export const LEGAL_UPDATED = "24 December 2026";
 
 /** True while building the backend-less static preview (GitHub Pages). */
 export const IS_STATIC_EXPORT = process.env.GITHUB_PAGES === "true";

@@ -24,6 +24,7 @@ from app.api.routes import (
     admin,
     auctions,
     auth,
+    car_photo,
     dealers,
     engagement,
     interactions,
@@ -129,7 +130,7 @@ def create_app() -> FastAPI:
         BodySizeLimitMiddleware,
         default_max=settings.MAX_JSON_BODY_KB * 1024,
         upload_max=settings.max_upload_request_bytes,
-        upload_path=re.compile(rf"^{re.escape(settings.API_PREFIX)}/listings/\d+/images$"),
+        upload_path=re.compile(rf"^{re.escape(settings.API_PREFIX)}/(listings/\d+/images|car-photo)$"),
     )
 
     # --- Compression + CORS (explicit origins only; credentials needed for refresh cookie) ---
@@ -171,6 +172,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix=settings.API_PREFIX)
     app.include_router(users.router, prefix=settings.API_PREFIX)
     app.include_router(listings.router, prefix=settings.API_PREFIX)
+    app.include_router(car_photo.router, prefix=settings.API_PREFIX)
     app.include_router(dealers.router, prefix=settings.API_PREFIX)
     app.include_router(test_drives.router, prefix=settings.API_PREFIX)
     app.include_router(engagement.router, prefix=settings.API_PREFIX)

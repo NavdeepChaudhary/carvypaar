@@ -3,6 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
+import { PhotoReader } from "@/components/cars/PhotoReader";
 import { PlateField } from "@/components/cars/PlateField";
 import { VariantField } from "@/components/cars/VariantField";
 import { AiPriceHint } from "@/components/price/AiPriceHint";
@@ -13,7 +14,8 @@ import { BODY_OPTIONS, CONDITION_OPTIONS, FUEL_OPTIONS, TRANSMISSION_OPTIONS } f
 import { formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
 import { findNewCar, loadNewCars, makeNames, modelNames, type NewCar } from "@/lib/newCars";
-import type { PlateInfo } from "@/lib/rto";
+import type { CarPhotoResult } from "@/lib/carPhoto";
+import { readPlate, type PlateInfo } from "@/lib/rto";
 import type { ListingInput, MakeModels, PricePredictRequest } from "@/lib/types";
 
 /** Form state keeps numbers as strings so inputs can be empty while typing. */
@@ -156,6 +158,41 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     setCityFilled(!!cityFromPlate.current);
   };
 
+  const [plate, setPlate] = useState("");
+  const onPlate = (next: string) => {
+    const read = readPlate(next);
+    if (read?.code !== readPlate(plate)?.code) onPlateRead(read);
+    setPlate(next);
+  };
+
+  /** Fills only what the seller left empty, and says what it filled. */
+  const onPhotoRead = (r: CarPhotoResult): string[] => {
+    const filled: string[] = [];
+    if (r.plate && !plate.trim()) {
+      onPlate(r.plate);
+      filled.push("car number");
+    }
+    const known = r.make && r.model ? findNewCar(newCars, r.make, r.model) : null; // our spelling of the name, if we have it
+    const sameCar = !form.make.trim() && !form.model.trim(); // don't mix the photo's car with one already typed in
+    const found: [Exclude<keyof FormState, "features">, string | null, string][] = [
+      ["make", sameCar ? known?.make ?? r.make : null, "make"],
+      ["model", sameCar ? known?.model ?? r.model : null, "model"],
+      ["year", r.year ? String(r.year) : null, "year"],
+      ["color", r.color, "colour"],
+      ["fuel_type", r.fuel_type, "fuel"],
+      ["body_type", known?.body ?? r.body_type, "body type"],
+    ];
+    const changes: Partial<FormState> = {};
+    for (const [key, value, name] of found) {
+      if (!value || form[key].trim()) continue;
+      changes[key] = value;
+      filled.push(name);
+    }
+    setForm((f) => ({ ...f, ...changes }));
+    setErrors((e) => ({ ...e, ...Object.fromEntries(Object.keys(changes).map((k) => [k, undefined])) }));
+    return filled;
+  };
+
   const newCar = useMemo(() => findNewCar(newCars, form.make, form.model), [newCars, form.make, form.model]);
   // The title we suggested. Like the city, it's only replaced while the seller hasn't changed it.
   const suggestedTitle = useRef("");
@@ -251,7 +288,8 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <Section title="The basics">
-        <PlateField onRead={onPlateRead} onAddToListing={addFeature} features={form.features} />
+        <PhotoReader onRead={onPhotoRead} />
+        <PlateField value={plate} onChange={onPlate} onAddToListing={addFeature} features={form.features} />
         <div className="grid gap-5 sm:grid-cols-3">
           <Input label="Make" list={makeListId} placeholder="BMW" maxLength={60} autoComplete="off" {...bind("make")} />
           <datalist id={makeListId}>{makeNames(newCars, makes.map((m) => m.make)).map((m) => <option key={m} value={m} />)}</datalist>

@@ -1,22 +1,20 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { useState } from "react";
 
 import { Input } from "@/components/ui/Input";
-import { cleanPlate, readPlate, type PlateInfo } from "@/lib/rto";
+import { cleanPlate, readPlate } from "@/lib/rto";
 
 interface PlateFieldProps {
-  /** Called whenever the RTO read from the number changes (null = not recognised). */
-  onRead: (info: PlateInfo | null) => void;
+  value: string;
+  onChange: (value: string) => void;
   /** Adds "PB-65 Mohali registration" to the listing's features. */
   onAddToListing: (text: string) => void;
   features: string[];
 }
 
 /** Optional car number: fills in the city from its RTO code. The number itself isn't saved or sent. */
-export function PlateField({ onRead, onAddToListing, features }: PlateFieldProps) {
-  const [value, setValue] = useState("");
+export function PlateField({ value, onChange, onAddToListing, features }: PlateFieldProps) {
   const info = readPlate(value);
   const note = info && `${info.code}${info.city ? ` ${info.city}` : ""} registration`;
   const added = note !== null && features.some((f) => f.toLowerCase() === note.toLowerCase());
@@ -32,12 +30,7 @@ export function PlateField({ onRead, onAddToListing, features }: PlateFieldProps
         autoCapitalize="characters"
         spellCheck={false}
         className="uppercase placeholder:normal-case"
-        onChange={(e) => {
-          const next = e.target.value;
-          setValue(next);
-          const read = readPlate(next);
-          if (read?.code !== info?.code) onRead(read);
-        }}
+        onChange={(e) => onChange(e.target.value)}
         hint="We use it only to find the RTO and city. It isn't saved or shown to buyers."
       />
       <div role="status">

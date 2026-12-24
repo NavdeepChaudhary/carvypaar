@@ -41,6 +41,8 @@ services:
       - key: CLOUDINARY_URL
         sync: false              # car photos: cloudinary.com dashboard -> API keys (secret). Without it photos are
                                  # lost on every deploy, because free Render instances have no permanent disk.
+      - key: ANTHROPIC_API_KEY
+        sync: false              # "fill in from a photo" on the sell form: platform.claude.com -> API keys (secret; billed per photo)
       - key: WEB_CONCURRENCY
         value: "1"               # free instances have 512 MB RAM
       - key: GOOGLE_CLIENT_ID

@@ -52,6 +52,7 @@ export default function PrivacyPage() {
           items={[
             "Google, when you sign in with your Google account: Google tells us your name, email address and profile photo.",
             "Our hosting providers, which store the site, the database and uploaded photos.",
+            "Anthropic, an AI service, only when you choose to fill in a listing from a photo: it reads the photo you pick. We don't save that photo.",
             "Authorities, when the law requires it.",
           ]}
         />
