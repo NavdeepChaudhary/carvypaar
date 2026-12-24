@@ -13,6 +13,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/auctions", label: "Live auctions" },
       { href: "/sell", label: "Sell your car" },
       { href: "/price-check", label: "AI price check" },
+      { href: "/price-guide", label: "Used car price guide" },
     ],
   },
   {
