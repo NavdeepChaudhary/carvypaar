@@ -13,6 +13,16 @@ fi
 if [ -n "${SUPABASE_DATABASE_URL:-}" ]; then
   python -m app.db.move
   export DATABASE_URL="$SUPABASE_DATABASE_URL"
+# Render removes a free database's address when it expires. Until there's a new one, run on an empty
+# temporary database so the site stays up. As soon as the address works again (or Supabase is set
+# above), the next start uses the real one.
+elif ! python -m app.db.reachable; then
+  echo "WARNING: the database is gone, so a TEMPORARY one is used. Accounts and cars added now are LOST on the next restart." >&2
+  export TEMPORARY_DATABASE=true
+  export DATABASE_URL="sqlite:///$(mktemp -d)/temporary.db"
+  # User ids start again from 1, so sign-ins from before this start must not be valid.
+  SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+  export SECRET_KEY
 fi
 
 echo "Applying database migrations..."

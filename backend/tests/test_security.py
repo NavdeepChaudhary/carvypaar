@@ -124,6 +124,10 @@ def test_production_settings_accept_safe_config():
     assert Settings(**PROD).is_production
 
 
+def test_production_allows_sqlite_only_as_an_explicit_temporary_database():
+    assert Settings(**{**PROD, "DATABASE_URL": "sqlite:////tmp/x.db", "TEMPORARY_DATABASE": True}).is_sqlite
+
+
 @pytest.mark.parametrize("override", [
     {"SECRET_KEY": "short"},
     {"COOKIE_SECURE": False},

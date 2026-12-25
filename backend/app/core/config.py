@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # --- Database ---
     # SQLite for local dev; docker-compose overrides this with PostgreSQL.
     DATABASE_URL: str = "sqlite:///./carvypaar.db"
+    # Set only by deploy/render/api-start.sh while the real database is gone: allows a throwaway
+    # SQLite file in production. Everything in it is lost on every restart.
+    TEMPORARY_DATABASE: bool = False
     DB_ECHO: bool = False
 
     # --- Auth / JWT ---
@@ -230,7 +233,7 @@ class Settings(BaseSettings):
                 raise ValueError(f"CORS_ORIGINS must be https:// in production (got {insecure})")
             if not self.COOKIE_SECURE:
                 raise ValueError("COOKIE_SECURE must be true in production (refresh cookie over HTTPS only)")
-            if self.is_sqlite:
+            if self.is_sqlite and not self.TEMPORARY_DATABASE:
                 raise ValueError("Use PostgreSQL in production (DATABASE_URL is SQLite)")
         return self
 
