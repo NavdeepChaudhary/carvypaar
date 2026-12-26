@@ -70,6 +70,10 @@ const nextConfig = {
         ]
       : [];
   },
+  // The 3D tour is plain files in public/drive; this gives it a short address to share.
+  async redirects() {
+    return [{ source: "/drive", destination: "/drive/index.html", permanent: false }];
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

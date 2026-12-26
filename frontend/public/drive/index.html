@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CarVypaar 3D drive</title>
+<meta name="description" content="Drive through CarVypaar: buy, sell, live auctions, AI price check, dealer portal and admin, in 3D.">
+<link rel="canonical" href="https://carvypaar.vercel.app/drive/index.html">
+<link rel="icon" href="../brand/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Take CarVypaar for a drive">
+<meta property="og:description" content="Drive through India’s used-car marketplace in 3D: bid in an auction, check a car’s price and try the admin desk.">
+<meta property="og:url" content="https://carvypaar.vercel.app/drive">
+<meta property="og:image" content="https://carvypaar.vercel.app/drive/preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light;--yel:#ffc107;--navy:#0b1733;--ink:#0b1733;--soft:#4c5872;--line:#d9deea;--hd:Poppins,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:#8fc3e6}
+body{margin:0;color:var(--ink);font:400 16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font:800 clamp(32px,3.2vw,44px)/1.06 var(--hd);letter-spacing:-.02em;margin:0;text-wrap:balance}p{margin:0}[hidden]{display:none!important}a{color:inherit;text-underline-offset:.2em}
+button,select,input{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:9px 20px;border-radius:10px;border:2px solid currentColor;font-weight:600;line-height:1.2;text-decoration:none;background:none;cursor:pointer}
+.btn.y{background:var(--yel);color:var(--navy);border-color:var(--yel)}.row{display:flex;flex-wrap:wrap;gap:10px}.btn:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<style>
+nav{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:0 22px;padding:0 max(3vw,16px);background:var(--navy);color:#fff;font-size:15px}
+nav img{height:34px;width:auto;display:block}nav a:first-child{margin-right:auto;padding:8px 0;border:0}nav a{padding:14px 0 11px;text-decoration:none;font-weight:500;border-bottom:3px solid transparent;white-space:nowrap}nav a[aria-current]{border-color:var(--yel)}nav a:hover{color:var(--yel)}nav :focus-visible{outline-color:var(--yel);outline-offset:-2px}
+@media(max-width:820px){nav .o{display:none}}@media(max-width:480px){nav{gap:0 14px;font-size:14px}nav img{height:25px}}
+.stop{position:relative;min-height:100svh;padding:72px max(4.5vw,16px) 100px;display:flex;align-items:center;margin-bottom:95vh}
+.stop.r{justify-content:flex-end}.stop:last-child{margin-bottom:0}
+.pn{position:relative;width:min(100%,490px);background:#fff;border-radius:18px;padding:clamp(22px,2.4vw,32px);display:grid;gap:14px;box-shadow:0 0 0 1px #0b173314,0 24px 50px #0006;border-top:8px solid var(--yel)}
+.pn.n{background:var(--navy);color:#fff;--soft:#bcc6de;--line:#33436b}.pn.n :focus-visible{outline-color:var(--yel)}
+.nt{font-size:14px;color:var(--soft)}
+ul.f{list-style:none;margin:0;padding:0}ul.f li{padding:9px 0;border-top:1px solid var(--line);line-height:1.4}ul.f b{font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs button{min-height:44px;padding:8px 14px;border-radius:30px;border:1.5px solid var(--line);background:none;font-weight:500;font-size:15px;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}.n .tabs button[aria-pressed=true]{background:var(--yel);color:var(--navy);border-color:var(--yel)}
+summary{cursor:pointer;font-weight:600;padding:11px 0;border-top:1px solid var(--line)}
+.pn>img{display:none;width:100%;border-radius:8px}.flat .pn>img{display:block}.flat .tabs{display:none}
+@media(max-width:900px){.stop,.stop.r{align-items:flex-end;justify-content:center;padding-top:44svh}}
+.hero .t{width:min(100%,560px);display:grid;gap:18px;justify-items:start;color:#fff;background:var(--navy);border-radius:22px;padding:clamp(24px,3vw,42px);box-shadow:0 26px 60px #0007}
+.hero .t img{width:min(100%,400px)}.hero h1{font-size:clamp(36px,4.1vw,56px)}.hero p{font-size:18px;color:#dde4f4}
+@media(max-width:900px){.hero .t{gap:13px}.hero p{font-size:16px}.hero .t img{display:none}}
+</style>
+<nav aria-label="Main"><a href="#start" aria-label="CarVypaar, back to start"><img data-p="logo" alt="CarVypaar"></a><a class="o" href="#buy">Buy</a><a class="o" href="#price">Price check</a><a class="o" href="#sell">Sell</a><a href="#auction">Auctions</a><a href="#dealers">Dealers</a><a href="#admin">Admin</a><a class="o" href="#tech">Tech</a></nav>
+<main>
+<header class="stop hero" id="start"><div class="t">
+  <img data-p="logo" alt="">
+  <h1>Take the whole marketplace for a drive</h1>
+  <p>CarVypaar is where India buys, sells and bids on used cars. Scroll to drive past every part of it, from the first search to the admin desk.</p>
+  <div class="row"><button class="btn y" id="go" type="button">Start driving</button><a class="btn" href="https://carvypaar.vercel.app">Open CarVypaar</a></div>
+</div></header>
+
+<section class="stop r" id="buy"><div class="pn">
+  <h2>Find the right car</h2><img data-p="cars" alt="Car search results">
+  <div class="tabs" data-stop="1"><button type="button">Search</button><button type="button">Car page</button><button type="button">Price guide</button></div>
+  <ul class="f"><li><b>Search your way.</b> Filter by make, budget, year, km, fuel, gearbox, body type and city, or show only verified dealers.</li>
+  <li><b>Look closely.</b> Up to 10 photos, a 360° spin view, full specs, an EMI calculator and side-by-side comparison.</li>
+  <li><b>Never miss one.</b> Save cars and searches, then get told about new matches and price drops.</li></ul>
+  <p class="nt">The hoardings show real CarVypaar screens. The cars, people and numbers on them are demo data.</p>
+</div></section>
+
+<style>
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fl label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}.fl .w{grid-column:1/-1}
+select,input[type=number]{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:8px 12px;font-size:16px;width:100%}
+input[type=range]{width:100%;height:30px;accent-color:#d99f00}
+.big{font:800 clamp(34px,3.6vw,46px)/1 var(--hd);letter-spacing:-.02em}
+.deal{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:600;color:#fff;background:#1e5bd8}.deal.g{background:#08795a}.deal.o{background:#b4460a}
+</style>
+<section class="stop" id="price"><div class="pn">
+  <h2>What’s it really worth?</h2>
+  <div class="fl"><label>Car<select id="pm"></select></label><label>Year<select id="py"></select></label>
+  <label class="w"><span>Driven <b id="pkt"></b></span><input id="pk" type="range" min="10000" max="100000" step="5000" value="30000"></label>
+  <label class="w"><span>Seller is asking <b id="pat"></b></span><input id="pa" type="range" min="200000" max="2500000" step="10000" value="700000"></label></div>
+  <p><span class="big" id="pe"></span><br><span id="pr"></span></p>
+  <p aria-live="polite"><span class="deal" id="pd"></span></p>
+  <p class="nt">These estimates came from CarVypaar’s own model, for cars in good condition in Delhi. It learned from 30,718 listings and is off by about ₹1.24 lakh on average. Every car on the site gets this check, with the reasons behind it.</p>
+</div></section>
+
+<section class="stop r" id="sell"><div class="pn">
+  <h2>Sell in one form</h2><img data-p="sell" alt="Create a listing form">
+  <p>Choose a fixed price or an auction, then fill in the car. CarVypaar does a lot of the typing.</p>
+  <ul class="f"><li><b>Type the car number</b> and it fills in the RTO and city.</li>
+  <li><b>See a fair price</b> from the AI while you write the listing.</li>
+  <li><b>Drop in up to 10 photos.</b> Each one is checked, resized and stripped of hidden data such as its location.</li>
+  <li><b>Wait for a yes.</b> A person approves it before buyers can see it. If it’s rejected, you get the reason and can fix it.</li></ul>
+  <p class="nt">Listing and running auctions are free.</p>
+</div></section>
+
+<style>
+.auc dl{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin:0}.auc dt{font-size:14px;color:var(--soft)}
+.auc dd{margin:0;font:800 clamp(31px,3.3vw,42px)/1.1 var(--hd);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#clk{color:var(--yel)}#clk.hit{animation:hit .5s}@keyframes hit{30%{transform:scale(1.18);transform-origin:left}}#who{min-height:3em}.auc .row button{flex:1 1 170px}
+</style>
+<section class="stop" id="auction"><div class="pn n auc">
+  <h2>Bid live on this Thar</h2>
+  <dl><div><dt>Current bid</dt><dd id="amt">₹10,70,000</dd></div><div><dt>Time left</dt><dd id="clk">0:12</dd></div></dl>
+  <p id="who" aria-live="polite"></p>
+  <div class="row"><button class="btn y" id="bid" type="button">Bid ₹10,80,000</button><button class="btn" id="skip" type="button" disabled>Skip to last 10 seconds</button></div>
+  <p>A bid in the last two minutes adds two more, so nobody can steal the car at the final second.</p>
+  <details><summary>The rest of the auction rules</summary><ul class="f"><li>Each bid must beat the last one by the set increment.</li><li>Sellers can’t bid on their own car, and the leader can’t outbid themselves.</li><li>The seller can set a secret reserve. Bidders only see whether it’s been met.</li><li>If two bids land together, only one can win.</li><li>The server opens and closes every auction, then tells the winner, the seller and everyone who lost.</li></ul></details>
+  <p class="nt">A simulation with a made-up rival, using the real two-minute rule.</p>
+</div></section>
+
+<section class="stop r" id="dealers"><div class="pn">
+  <h2>A showroom for every dealer</h2><img data-p="showroom" alt="Dealer showroom page">
+  <div class="tabs" data-stop="5"><button type="button">Showroom</button><button type="button">Stock</button><button type="button">Overview</button><button type="button">Bulk upload</button><button type="button">Team</button></div>
+  <ul class="f"><li><b>Get verified.</b> Dealers apply with their business details, an admin checks them, and a badge goes on every car.</li>
+  <li><b>List fast.</b> Upload up to 200 cars from one spreadsheet. Verified dealers’ cars skip the review queue.</li>
+  <li><b>Work as a team.</b> Invite staff by email. Everyone handles cars and offers; only the owner manages the business.</li>
+  <li><b>See what’s working.</b> Views, saves, offers, sales, reviews with replies, and leads to download.</li></ul>
+</div></section>
+
+<style>
+#rv{display:grid;gap:4px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}#rv b{font:700 19px/1.25 var(--hd)}#rm{min-height:3em}
+.ok{background:#08795a!important;border-color:#08795a!important;color:#fff!important}.no{background:#c22f2f!important;border-color:#c22f2f!important;color:#fff!important}.adm .row button{flex:1 1 130px}
+</style>
+<section class="stop" id="admin"><div class="pn n adm">
+  <h2>You’re the admin now</h2><img data-p="admin" alt="Admin dashboard">
+  <div class="tabs" data-stop="6"><button type="button">Review desk</button><button type="button">Dashboard</button><button type="button">Insights</button></div>
+  <div id="rv"><b id="rt"></b><span id="rd"></span></div>
+  <div class="row"><button class="btn ok" id="yes" type="button">Approve</button><button class="btn no" id="no" type="button">Reject</button></div>
+  <p id="rm" aria-live="polite">Check the photo on the hoarding against the details, then decide.</p>
+  <ul class="f"><li>Admins also approve dealers, certify inspected cars, handle buyer reports, manage users and cancel bad auctions.</li><li>The dashboard tracks members, listings, bids and sales, with a 2% commission worked out on each one.</li></ul>
+</div></section>
+
+<section class="stop r" id="garage"><div class="pn">
+  <h2>My garage keeps it together</h2><img data-p="offers" alt="My garage page">
+  <div class="tabs" data-stop="7"><button type="button">Offers</button><button type="button">Test drives</button><button type="button">Wallet</button></div>
+  <ul class="f"><li><b>Make an offer</b> and the seller can accept or reject it. You can withdraw until then.</li>
+  <li><b>Book a test drive</b> for a time that suits you. The seller confirms it.</li>
+  <li><b>Talk directly</b> by message, call or WhatsApp.</li>
+  <li><b>Use your points.</b> Every member starts with 50,000, worth up to ₹5,000 off a car. The seller still gets the full price.</li></ul>
+  <p class="nt">CarVypaar doesn’t hold any money. Buyers pay sellers directly.</p>
+</div></section>
+
+<section class="stop" id="trust"><div class="pn">
+  <h2>Built so people can trust it</h2>
+  <ul class="f"><li><b>CarVypaar Certified.</b> The team inspects a car in nine areas, scores it out of 100 and shows the report to buyers.</li>
+  <li><b>Report a listing.</b> Buyers can flag scams, wrong details or cars already sold, straight to the admin.</li>
+  <li><b>Private by default.</b> Public profiles never show a phone number or email address.</li>
+  <li><b>Safer sign-in.</b> Use Google, or email and password. Passwords are never stored as plain text, and if an old session is reused, every session is signed out.</li></ul>
+</div></section>
+
+<section class="stop r" id="app"><div class="pn">
+  <h2>It fits in a pocket too</h2>
+  <p>The website works on any phone and can be installed like an app. Alerts arrive even when it’s closed: you’ve been outbid, you won, a new offer, a test drive confirmed, or a saved car got cheaper.</p>
+  <p>An Android and iPhone app is being tested, with search, live bidding, price check and My garage.</p>
+  <p class="nt">Made with React Native and Expo, using the same accounts and the same API.</p>
+</div></section>
+
+<section class="stop" id="tech"><div class="pn n">
+  <h2>What’s under the bonnet</h2>
+  <ul class="f"><li><b>Website:</b> Next.js, React, TypeScript and Tailwind CSS, on Vercel</li><li><b>API:</b> Python and FastAPI, with more than 100 routes, on Render</li><li><b>Data:</b> PostgreSQL for everything permanent, Redis for live events</li><li><b>Real time:</b> WebSockets carry bids and alerts the moment they happen</li><li><b>AI:</b> a scikit-learn model that gives a price, a likely range and reasons</li><li><b>Quality:</b> more than 200 automated tests, run by GitHub Actions on each change</li></ul>
+  <div class="row"><a class="btn y" href="https://github.com/NavdeepChaudhary/carvypaar">Read the code</a></div>
+</div></section>
+
+<section class="stop r" id="end"><div class="pn">
+  <h2>Now drive the real one</h2>
+  <p>Browse the cars, check what yours is worth, or list it for free.</p>
+  <div class="row"><a class="btn y" href="https://carvypaar.vercel.app">Open CarVypaar</a><a class="btn" href="https://carvypaar.vercel.app/price-check">Check my car’s price</a><a class="btn" href="https://carvypaar.vercel.app/dealers">I’m a dealer</a></div>
+  <p class="nt">Built by Navdeep Singh Chaudhary. The first load can take up to a minute while the server wakes up.</p>
+  <a href="#start">Drive it again</a>
+</div></section>
+</main>
+
+<style>
+#dash{position:fixed;z-index:4;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:13px;background:var(--navy);color:#fff;border-radius:40px;padding:6px 8px 6px 17px;box-shadow:0 0 0 2px #33436b,0 10px 26px #0008;white-space:nowrap}
+#dash svg{width:62px;height:40px;flex:none}#dash p{line-height:1.1;font-size:13px;width:56px}#dash p b{display:block;font:800 23px/1 var(--hd);font-variant-numeric:tabular-nums}
+#dash button{min-height:44px;border-radius:30px;padding:8px 15px;font-size:15px;border-color:#4a5b88}#dash button[aria-pressed=true]{background:var(--yel);color:var(--navy);border-color:var(--yel)}#dash :focus-visible{outline-color:var(--yel)}
+.flat #dash{display:none}@media(max-width:480px){#dash{gap:8px;padding-left:12px}#dash svg{display:none}#dash button{padding:8px 13px}}
+</style>
+<div id="dash" role="group" aria-label="Car controls">
+  <svg viewBox="0 0 66 42" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M7 36A27 27 0 0 1 59 36" stroke="#4a5b88" stroke-width="5"/><path d="M50 16.500A27 27 0 0 1 59 36" stroke="#e0483a" stroke-width="5"/><path id="ndl" d="M33 36V14" stroke="#ffc107" stroke-width="3" transform="rotate(-80 33 36)"/><circle cx="33" cy="36" r="4" fill="#fff"/></svg>
+  <p><b id="kmh">0</b>km/h</p>
+  <button class="btn" id="cruise" type="button" aria-pressed="false">Cruise</button><button class="btn" id="snd" type="button" aria-pressed="false">Sound</button><button class="btn" id="horn" type="button">Horn</button>
+</div>
+
+<script src="photos.js"></script>
+<script src="prices.js"></script>
+<script src="page.js"></script>
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+</body>
+</html>

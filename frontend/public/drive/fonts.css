@@ -1,0 +1,7 @@
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-ext.woff2) format('woff2');unicode-range:U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Poppins;font-weight:600;font-display:swap;src:url(fonts/poppins-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(fonts/poppins-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Poppins;font-weight:800;font-display:swap;src:url(fonts/poppins-800.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(fonts/poppins-ext-700.woff2) format('woff2');unicode-range:U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Poppins;font-weight:800;font-display:swap;src:url(fonts/poppins-ext-800.woff2) format('woff2');unicode-range:U+20A0-20AB,U+20AD-20C0}
