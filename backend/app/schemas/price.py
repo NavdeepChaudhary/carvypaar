@@ -41,6 +41,21 @@ class PricePredictRequest(BaseModel):
         return re.sub(r"\s+", " ", v).strip() if isinstance(v, str) else v
 
 
+class QuickPriceRequest(BaseModel):
+    """What an RC shows. The rest is estimated, see price_service.quick."""
+
+    make: str = Field(min_length=1, max_length=60)
+    model: str = Field(min_length=1, max_length=60)
+    year: int = Field(ge=1990)
+    fuel_type: FuelType
+    transmission: Transmission | None = None
+    body_type: BodyType | None = None
+    location: str | None = Field(default=None, max_length=120)
+
+    _year = field_validator("year")(PricePredictRequest._not_in_the_future.__func__)
+    _names = field_validator("make", "model", "location", mode="before")(PricePredictRequest._clean.__func__)
+
+
 class PriceFactor(BaseModel):
     key: str
     label: str  # "Mileage"
@@ -67,6 +82,11 @@ class PricePrediction(BaseModel):
     unseen: list[str]  # inputs the model has never seen (e.g. a rare model)
     model_version: str
     currency: Literal["INR"] = "INR"
+
+
+class QuickPrice(PricePrediction):
+    assumed_mileage: int
+    assumed_transmission: Transmission | None  # None: the seller told us
 
 
 class PriceInsight(BaseModel):

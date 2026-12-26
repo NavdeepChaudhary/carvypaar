@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 
 from app.core.rate_limit import limiter
-from app.schemas.price import ModelInfo, PricePredictRequest, PricePrediction
+from app.schemas.price import ModelInfo, PricePredictRequest, PricePrediction, QuickPrice, QuickPriceRequest
 from app.services.price_service import ModelUnavailable, predictor
 
 router = APIRouter(prefix="/predict-price", tags=["price"])
@@ -21,6 +21,16 @@ async def predict_price(request: Request, payload: PricePredictRequest) -> Price
     try:
         # Model inference is CPU-bound; keep it off the event loop.
         return await run_in_threadpool(predictor.predict, features, asking)
+    except ModelUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from None
+
+
+@router.post("/quick", response_model=QuickPrice)
+@limiter.limit("30/minute")
+async def quick_price(request: Request, payload: QuickPriceRequest) -> QuickPrice:
+    """A price from what an RC shows. Kilometres and condition are estimated and returned as such."""
+    try:
+        return await run_in_threadpool(predictor.quick, payload.model_dump())
     except ModelUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from None
 

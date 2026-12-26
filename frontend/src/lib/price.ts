@@ -1,9 +1,12 @@
 import { apiFetch } from "./api";
-import type { ModelInfo, PricePrediction, PricePredictRequest, PriceRating } from "./types";
+import type { ModelInfo, PricePrediction, PricePredictRequest, QuickPrice, QuickPriceRequest, PriceRating } from "./types";
 
 export const priceApi = {
   predict: (data: PricePredictRequest, signal?: AbortSignal) =>
     apiFetch<PricePrediction>("/api/predict-price", { method: "POST", body: data, auth: false, signal }),
+  /** From what an RC shows; the kilometres and condition are estimated. */
+  quick: (data: QuickPriceRequest) =>
+    apiFetch<QuickPrice>("/api/predict-price/quick", { method: "POST", body: data, auth: false }),
   model: () => apiFetch<ModelInfo>("/api/predict-price/model", { auth: false }),
 };
 

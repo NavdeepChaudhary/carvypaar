@@ -217,3 +217,23 @@ def test_shipped_model_uses_the_city():
            "transmission": "manual", "body_type": "suv", "condition": "good"}
     prices = {c: p.predict_rows([p._row({**car, "location": c})])[0].estimate for c in ("Bengaluru", "Delhi", "Kolkata")}
     assert len(set(prices.values())) == 3 and prices["Bengaluru"] > prices["Kolkata"]
+
+
+def test_quick_price_estimates_what_an_rc_does_not_show(client, model):
+    from datetime import date
+
+    rc = {"make": "Hyundai", "model": "Creta", "year": date.today().year - 5, "fuel_type": "diesel", "location": "Pune"}
+    res = client.post("/api/predict-price/quick", json=rc)
+    assert res.status_code == 200, res.text
+    p = res.json()
+    assert p["low"] <= p["estimated_price"] <= p["high"]
+    assert 40_000 <= p["assumed_mileage"] <= 90_000 and p["assumed_transmission"] in ("manual", "automatic")
+    petrol = client.post("/api/predict-price/quick", json=rc | {"fuel_type": "petrol", "transmission": "manual"}).json()
+    assert petrol["assumed_mileage"] < p["assumed_mileage"] and petrol["assumed_transmission"] is None
+    new = client.post("/api/predict-price/quick", json=rc | {"year": date.today().year}).json()
+    assert new["assumed_mileage"] < 20_000
+    assert client.post("/api/predict-price/quick", json=rc | {"year": 1980}).status_code == 422
+
+
+def test_quick_price_without_a_model(client):
+    assert client.post("/api/predict-price/quick", json={"make": "Kia", "model": "Seltos", "year": 2021, "fuel_type": "petrol"}).status_code == 503

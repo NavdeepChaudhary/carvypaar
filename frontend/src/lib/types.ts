@@ -313,6 +313,21 @@ export interface PricePrediction {
   currency: "INR";
 }
 
+export interface QuickPriceRequest {
+  make: string;
+  model: string;
+  year: number;
+  fuel_type: FuelType;
+  transmission: Transmission | null;
+  body_type: BodyType | null;
+  location: string | null;
+}
+
+export interface QuickPrice extends PricePrediction {
+  assumed_mileage: number;
+  assumed_transmission: Transmission | null;
+}
+
 export interface ModelInfo {
   available: boolean;
   version?: string;

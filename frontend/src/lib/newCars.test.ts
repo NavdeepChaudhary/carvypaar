@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { BODY_OPTIONS, FUEL_OPTIONS, TRANSMISSION_OPTIONS } from "./constants";
-import { findNewCar, loadNewCars, makeNames, modelNames } from "./newCars";
+import { findNewCar, loadNewCars, makeNames, modelNames, readVariant } from "./newCars";
+import { rcFeatures, type CarPhotoResult } from "./carPhoto";
 
 describe("new car catalogue", () => {
   it("uses only values the listing form accepts", async () => {
@@ -33,5 +34,19 @@ describe("new car catalogue", () => {
     expect(models.slice(0, 2)).toEqual(["swift", "Zen"]);
     expect(models.filter((m) => m.toLowerCase() === "swift")).toHaveLength(1);
     expect(makeNames(cars, ["Maruti"]).filter((m) => m.startsWith("Maruti"))).toEqual(["Maruti"]);
+  });
+});
+
+describe("reading an RC", () => {
+  it("only settles the gearbox when the variant has one", async () => {
+    const swift = findNewCar(await loadNewCars(), "Maruti", "Swift")!;
+    expect(readVariant(swift, "LXI", "petrol").transmission).toBe("manual");
+    expect(readVariant(swift, "VXI", "petrol").transmission).toBeNull();
+    expect(readVariant(swift, "NOPE", "petrol")).toEqual({ name: null, transmission: null });
+  });
+  it("words the other RC details as features", () => {
+    expect(rcFeatures({ owner_number: 1, registration_date: "2021-03-14", engine_cc: 1197, seats: 5, valid_until: null } as CarPhotoResult))
+      .toEqual(["First owner", "Registered Mar 2021", "1197 cc engine", "5 seats"]);
+    expect(rcFeatures({} as CarPhotoResult)).toEqual([]);
   });
 });

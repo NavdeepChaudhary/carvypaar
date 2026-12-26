@@ -14,12 +14,15 @@ estimates, calibrated 80% ranges, per-car explanations and deal ratings.
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
 from collections import OrderedDict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +37,7 @@ from app.schemas.price import (
     PriceInsight,
     PricePrediction,
     PriceRating,
+    QuickPrice,
 )
 
 logger = logging.getLogger("carvypaar.price")
@@ -123,6 +127,12 @@ def _round_price(x: float) -> float:
     """Round to a believable figure: ₹1,000 under ₹10 L, else ₹5,000."""
     step = 1_000 if x < 1_000_000 else 5_000
     return float(max(step, round(x / step) * step))
+
+
+@lru_cache
+def _usual() -> dict[str, Any]:
+    """Typical kilometres and gearboxes, measured on the listings the price model learned from."""
+    return json.loads((Path(__file__).parent.parent / "data" / "usual_km.json").read_text())
 
 
 class PricePredictor:
@@ -274,6 +284,24 @@ class PricePredictor:
             unseen=unseen,
             model_version=meta["version"],
         )
+
+    def quick(self, car: dict[str, Any]) -> QuickPrice:
+        """A price from what an RC shows: typical kilometres for the car's age, fuel and model, good
+        condition and, if not given, the gearbox most cars of that model have."""
+        usual = _usual()
+        make, model = canonical_names(car["make"], car["model"], self.meta()["names"]) if self.meta().get("names") else ("", "")
+        name = f"{make}|{model}"
+        fuel = getattr(car["fuel_type"], "value", car["fuel_type"])
+        curve = usual["curve"]["diesel" if fuel == "diesel" else "gas" if fuel in ("cng", "lpg") else "petrol"]
+        age = max(0, date.today().year - car["year"])
+        km = curve[0] / 2 if age == 0 else curve[min(age, len(curve)) - 1]
+        km = int(round(km * usual["model"].get(name, 1) / 1000) * 1000)
+        gearbox = None if car.get("transmission") else usual["gear"].get(name, ["manual"])[0]
+        result = self.predict({
+            **car, "mileage": km, "condition": "good", "transmission": car.get("transmission") or gearbox,
+            "body_type": car.get("body_type") or UNKNOWN, "location": car.get("location") or UNKNOWN,
+        })
+        return QuickPrice(**result.model_dump(), assumed_mileage=km, assumed_transmission=gearbox)
 
     def listing_insight(self, listing: Listing) -> PriceInsight:
         features = listing_features(listing)

@@ -3,7 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 
-import { PhotoReader } from "@/components/cars/PhotoReader";
+import { PhotoReader, type PhotoFilled } from "@/components/cars/PhotoReader";
 import { PlateField } from "@/components/cars/PlateField";
 import { VariantField } from "@/components/cars/VariantField";
 import { AiPriceHint } from "@/components/price/AiPriceHint";
@@ -13,8 +13,8 @@ import { Select } from "@/components/ui/Select";
 import { BODY_OPTIONS, CONDITION_OPTIONS, FUEL_OPTIONS, TRANSMISSION_OPTIONS } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { listingsApi } from "@/lib/listings";
-import { findNewCar, loadNewCars, makeNames, modelNames, type NewCar } from "@/lib/newCars";
-import type { CarPhotoResult } from "@/lib/carPhoto";
+import { findNewCar, loadNewCars, makeNames, modelNames, readVariant, type NewCar } from "@/lib/newCars";
+import { rcFeatures, type CarPhotoResult } from "@/lib/carPhoto";
 import { readPlate, type PlateInfo } from "@/lib/rto";
 import type { ListingInput, MakeModels, PricePredictRequest } from "@/lib/types";
 
@@ -165,8 +165,13 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     setPlate(next);
   };
 
+  // The title we suggested. Like the city, it's only replaced while the seller hasn't changed it.
+  const suggestedTitle = useRef("");
+  // A different car: drop what the last variant filled in, so its fuel or gearbox can't be left behind.
+  const filledFor = useRef<NewCar | null>(null);
+
   /** Fills only what the seller left empty, and says what it filled. */
-  const onPhotoRead = (r: CarPhotoResult): string[] => {
+  const onPhotoRead = (r: CarPhotoResult): PhotoFilled => {
     const filled: string[] = [];
     if (r.plate && !plate.trim()) {
       onPlate(r.plate);
@@ -174,6 +179,11 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
     }
     const known = r.make && r.model ? findNewCar(newCars, r.make, r.model) : null; // our spelling of the name, if we have it
     const sameCar = !form.make.trim() && !form.model.trim(); // don't mix the photo's car with one already typed in
+    const fuel = r.fuel_type ?? form.fuel_type;
+    const fromVariant = sameCar && known && r.variant ? readVariant(known, r.variant, fuel) : null;
+    const title = sameCar && r.year && r.make && r.model
+      ? [r.year, known?.make ?? r.make, known?.model ?? r.model, fromVariant?.name ?? r.variant].filter(Boolean).join(" ").slice(0, 150)
+      : null;
     const found: [Exclude<keyof FormState, "features">, string | null, string][] = [
       ["make", sameCar ? known?.make ?? r.make : null, "make"],
       ["model", sameCar ? known?.model ?? r.model : null, "model"],
@@ -181,6 +191,8 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
       ["color", r.color, "colour"],
       ["fuel_type", r.fuel_type, "fuel"],
       ["body_type", known?.body ?? r.body_type, "body type"],
+      ["transmission", fromVariant?.transmission ?? null, "transmission"],
+      ["title", title, "title"],
     ];
     const changes: Partial<FormState> = {};
     for (const [key, value, name] of found) {
@@ -188,16 +200,22 @@ export function ListingForm({ initial, submitLabel, extra, priceLabel, onPriceCh
       changes[key] = value;
       filled.push(name);
     }
-    setForm((f) => ({ ...f, ...changes }));
+    if (changes.title) suggestedTitle.current = changes.title;
+    if (fromVariant?.name && !variant) {
+      setVariant(fromVariant.name);
+      filledFor.current = known;
+    }
+    const extra = rcFeatures(r);
+    setForm((f) => {
+      const have = new Set(f.features.map((x) => x.toLowerCase()));
+      return { ...f, ...changes, features: [...f.features, ...extra.filter((x) => !have.has(x.toLowerCase()))].slice(0, 30) };
+    });
+    if (extra.length) filled.push("features");
     setErrors((e) => ({ ...e, ...Object.fromEntries(Object.keys(changes).map((k) => [k, undefined])) }));
-    return filled;
+    return { filled, transmission: fromVariant?.transmission ?? null };
   };
 
   const newCar = useMemo(() => findNewCar(newCars, form.make, form.model), [newCars, form.make, form.model]);
-  // The title we suggested. Like the city, it's only replaced while the seller hasn't changed it.
-  const suggestedTitle = useRef("");
-  // A different car: drop what the last variant filled in, so its fuel or gearbox can't be left behind.
-  const filledFor = useRef<NewCar | null>(null);
   useEffect(() => {
     if (!filledFor.current || filledFor.current === newCar) return;
     filledFor.current = null;

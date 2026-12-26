@@ -24,14 +24,15 @@ def status() -> CarPhotoStatus:
 def read_photo(
     request: Request,
     file: UploadFile = File(...),
+    back: UploadFile | None = File(default=None),
     _user: User = Depends(require_roles(UserRole.SELLER, UserRole.ADMIN)),
 ) -> CarPhotoResult:
-    """Read the number plate, make, model, colour and body type. The photo isn't stored."""
+    """Read the car from one photo, or from the front (`file`) and `back` of its RC. Photos aren't stored."""
     if not car_photo.enabled():
         raise HTTPException(status_code=404, detail="Photo reading is turned off")
-    image = process_upload(file)
+    images = [process_upload(f) for f in (file, back) if f is not None]
     try:
-        return car_photo.read(image)
+        return car_photo.read(images)
     except car_photo.CarPhotoError as e:
         # 500, not 502/503: the website retries those while the server wakes, and each try is billed.
         raise HTTPException(status_code=500, detail=str(e)) from None

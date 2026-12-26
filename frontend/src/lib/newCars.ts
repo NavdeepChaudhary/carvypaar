@@ -35,6 +35,17 @@ export function findNewCar(cars: NewCar[], make: string, model: string): NewCar 
   return cars.find((c) => makeKey(c.make) === mk && norm(c.model) === md) ?? null;
 }
 
+/** "VXi (O) Petrol MT" -> "vxio": the trim, as an RC prints it. */
+const trim = (v: string) =>
+  norm(v.replace(/\b(turbo|petrol|diesel|cng|electric|strong|mild|hybrid|mt|at|amt|cvt|dct|ags|imt)\b/gi, ""));
+
+/** What a variant printed on an RC tells us. A VXi may be manual or automatic: then the gearbox stays null. */
+export function readVariant(car: NewCar, printed: string, fuel: string): { name: string | null; transmission: Transmission | null } {
+  const same = car.variants.filter((v) => trim(v[0]) === trim(printed) && (!fuel || v[1] === fuel));
+  const gearboxes = new Set(same.map((v) => v[2]));
+  return { name: same.length === 1 ? same[0][0] : null, transmission: gearboxes.size === 1 ? same[0][2] : null };
+}
+
 /** Model names for the suggestions list: the ones already on the site plus today's new cars. */
 export function modelNames(cars: NewCar[], make: string, known: string[]): string[] {
   const mk = makeKey(make);

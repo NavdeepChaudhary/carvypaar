@@ -123,7 +123,8 @@ class Settings(BaseSettings):
     # An API key from platform.claude.com. Unset = the button is hidden. Each photo is billed, so also
     # set a monthly spend limit there.
     ANTHROPIC_API_KEY: str | None = None
-    CAR_PHOTO_MODEL: str = "claude-haiku-5-5"
+    # Models after 5.5 don't guarantee that the answer matches our JSON schema.
+    CAR_PHOTO_MODEL: str = "claude-sonnet-5-5"
 
     # --- File storage ---
     # "local" keeps photos on this server's disk (needs a permanent disk: Render's free plan wipes

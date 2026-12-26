@@ -11,7 +11,10 @@ from app.services import car_photo
 from tests.conftest import auth_header
 
 GOOD = dict(image_type="car", plate="pb 65-AB 1234", make="Maruti Suzuki", model="Swift", color="White",
-            body_type="hatchback", fuel_type="unknown", year=0)
+            body_type="hatchback", fuel_type="unknown", year=0, different_cars=False, variant="", registration_date="",
+            valid_until="", owner_number=0, engine_cc=0, seats=0, unclear=[])
+RC = GOOD | dict(image_type="rc", variant="VXI", fuel_type="petrol", year=2021, registration_date="2021-03-14", valid_until="2036-03-13",
+                 owner_number=1, engine_cc=1197, seats=5, unclear=["color", "owner_name"])
 
 
 @pytest.fixture()
@@ -45,7 +48,8 @@ def test_reads_a_car(client, seller, vision):
     res = client.post("/api/car-photo", headers=seller, files=photo())
     assert res.status_code == 200, res.text
     assert res.json() == dict(image_type="car", plate="PB65AB1234", make="Maruti Suzuki", model="Swift", color="White",
-                              body_type="hatchback", fuel_type=None, year=None)
+                              body_type="hatchback", fuel_type=None, year=None, variant=None, registration_date=None, owner_number=None,
+                              engine_cc=None, seats=None, valid_until=None, unclear=[])
     req = vision["requests"][0]
     body = json.loads(req.data)
     assert body["model"] == settings.CAR_PHOTO_MODEL
@@ -103,3 +107,35 @@ def test_accepts_photos_larger_than_the_json_limit(client, seller, vision):
     Image.effect_noise((1400, 1000), 90).convert("RGB").save(buf, "JPEG", quality=95)
     assert len(buf.getvalue()) > settings.MAX_JSON_BODY_KB * 1024
     assert client.post("/api/car-photo", headers=seller, files={"file": ("a.jpg", buf.getvalue(), "image/jpeg")}).status_code == 200
+
+
+def both_sides() -> dict:
+    return {"file": photo()["file"], "back": photo()["file"]}
+
+
+def test_reads_both_sides_of_an_rc(client, seller, vision):
+    vision["answer"] = RC
+    body = client.post("/api/car-photo", headers=seller, files=both_sides()).json()
+    assert (body["variant"], body["registration_date"], body["owner_number"], body["engine_cc"], body["seats"], body["valid_until"]) == (
+        "VXI", "2021-03-14", 1, 1197, 5, "2036-03-13")
+    assert body["unclear"] == ["color"]
+    content = json.loads(vision["requests"][0].data)["messages"][0]["content"]
+    assert [c["type"] for c in content] == ["image", "image", "text"]
+
+
+def test_impossible_rc_values_are_dropped(client, seller, vision):
+    vision["answer"] = RC | dict(registration_date="2021-02-31", valid_until="soon", owner_number=0, engine_cc=99999, seats=True, unclear="x")
+    body = client.post("/api/car-photo", headers=seller, files=both_sides()).json()
+    assert [body[k] for k in ("registration_date", "valid_until", "owner_number", "engine_cc", "seats")] == [None] * 5
+    assert body["unclear"] == []
+
+
+def test_sides_of_two_different_rcs_are_refused(client, seller, vision):
+    vision["answer"] = RC | dict(different_cars=True)
+    res = client.post("/api/car-photo", headers=seller, files=both_sides())
+    assert res.status_code == 500 and "same RC" in res.json()["detail"]
+
+
+def test_a_broken_back_photo_is_refused_before_anything_is_sent(client, seller, vision):
+    files = both_sides() | {"back": ("b.jpg", b"not an image", "image/jpeg")}
+    assert client.post("/api/car-photo", headers=seller, files=files).status_code == 422 and vision["requests"] == []
